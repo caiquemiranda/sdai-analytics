@@ -203,5 +203,7 @@ Linha no Banco    ──clique──► bloco original do TSW
 | Login, perfis e permissões por cliente (admin decide) | ⏭ próxima etapa |
 | Lista de "falhas ativas" para técnicos (estado atual por ponto) | ⏭ |
 | Agrupamento de alarmes em incidentes | ⏭ |
-| Relatório mensal em PDF com o layout gerencial da IBSystems | ⏭ |
+| Relatório em A4 com blocos selecionáveis, logo do cliente e diagramação automática | ✅ |
+| Gráficos exportáveis como imagem com legenda | ✅ |
+| Cadastro de clientes com logo e contato | ✅ |
 | Comparação entre clientes por taxa normalizada | ⏭ |

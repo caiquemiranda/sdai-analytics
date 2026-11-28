@@ -46,7 +46,12 @@ Para enviar um log: **Subir novo log**. Só os registros novos entram, então re
    - **Eventos por nó:** onde concentra.
    - **Quando os eventos acontecem:** dia da semana × hora. Concentração em horário de expediente sugere intervenção humana (manutenção, testes). Madrugada sugere causa ambiental ou falha de equipamento.
    - **Reincidência por ponto:** a lista de ação. Os primeiros de cada aba são onde a manutenção rende mais.
-4. Para o relatório: **Imprimir / PDF** (o layout de impressão esconde os controles) ou **Exportar CSV** no log de eventos.
+4. Para o relatório:
+   - **Gerar relatório** (no topo do Analytics ou na linha do mês em Relatórios): marque os blocos que entram e use **Imprimir / PDF**. A prévia é exatamente o que sai no papel (A4).
+   - **Imagem** em cada gráfico, para colar um gráfico avulso no relatório geral.
+   - **Exportar CSV** no log de eventos, para os dados brutos.
+
+   > Na janela de impressão do navegador, escolha **Salvar como PDF** e deixe **Margens: padrão**. O relatório já traz a própria margem.
 
 ### O que cada categoria significa
 
