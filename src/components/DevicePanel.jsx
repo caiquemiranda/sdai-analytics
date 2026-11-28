@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
-import { Activity, CalendarDays, Cpu, EyeOff, Plus, Repeat, Timer, Users, X, Zap } from 'lucide-react'
+import { Activity, CalendarDays, Cpu, EyeOff, FileText, Plus, Repeat, Timer, Users, X, Zap } from 'lucide-react'
+import Link from './ui/Link.jsx'
 import { CalendarHeatmap } from './charts/CalendarHeatmap.jsx'
-import { deviceProfile } from '../lib/device.js'
+import { deviceProfile, isIntermittent } from '../lib/device.js'
 import { fmtInt, fmtNode } from '../lib/format.js'
 import { ddmmyyyy, fmtDuration, hhmm } from '../lib/timefmt.js'
-
-/** Proporção de intervalos curtos (< 5 min) que caracteriza comportamento intermitente. */
-const INTERMITTENT_SHARE = 0.5
 
 function Stat({ icon: Icon, label, value, hint }) {
   return (
@@ -24,13 +22,11 @@ function Stat({ icon: Icon, label, value, hint }) {
  * Raio-x de um dispositivo (filtro "Dispositivo" com um item): todo o histórico
  * no calendário, como as ocorrências se espaçam e quem falha junto com ele.
  */
-export default function DevicePanel({ all, inRange, dev, selectedDay, onClear, onExclude, onPickDay, onAddDevice }) {
+export default function DevicePanel({ all, inRange, dev, selectedDay, onClear, onExclude, onPickDay, onAddDevice, reportTo }) {
   const p = useMemo(() => deviceProfile(all, inRange, dev), [all, inRange, dev])
   // dias com qualquer registro do painel: o resto do calendário é "sem log", não "sem falha"
   const covered = useMemo(() => new Set(all.map((e) => e.day)), [all])
-  const short = p.intervals.slice(0, 2).reduce((a, b) => a + b.count, 0)
-  const totalGaps = p.intervals.reduce((a, b) => a + b.count, 0)
-  const intermittent = totalGaps >= 5 && short / totalGaps >= INTERMITTENT_SHARE
+  const intermittent = isIntermittent(p)
   const maxBin = Math.max(1, ...p.intervals.map((b) => b.count))
   const stateList = Object.entries(p.states).sort((a, b) => b[1] - a[1])
 
@@ -64,6 +60,15 @@ export default function DevicePanel({ all, inRange, dev, selectedDay, onClear, o
           <span className="tint-device inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold" title="Mais da metade das ocorrências vêm a menos de 5 min da anterior">
             <Repeat size={13} aria-hidden="true" /> Comportamento intermitente
           </span>
+        )}
+        {reportTo && (
+          <Link
+            to={reportTo}
+            title="Relatório impresso (A4) deste dispositivo, com os blocos que você escolher"
+            className="no-print inline-flex h-8 items-center gap-1 rounded-md border border-line px-2 text-[13px] text-ink-2 hover:bg-surface-2 hover:text-ink"
+          >
+            <FileText size={14} aria-hidden="true" /> Relatório do dispositivo
+          </Link>
         )}
         {onExclude && (
           <button

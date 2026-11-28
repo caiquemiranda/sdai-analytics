@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowLeft, FileText, Printer, RotateCcw } from 'lucide-react'
 import ReportPaper from '../components/report/ReportPaper.jsx'
 import { HeaderBlock, HeatBlock, KpiBlock, MonthlyBlock, NodesBlock, NotesBlock, TimelineBlock, TopBlock, TypesBlock } from '../components/report/ReportBlocks.jsx'
@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, PageHeader, PageSkeleton } from '../components/
 import { btn } from '../components/ui/styles.js'
 import { useClient } from '../hooks/clients.js'
 import { useAsync } from '../hooks/useAsync.js'
+import { REPORT_PAGE_CSS, useReportMode } from '../hooks/useReportMode.js'
 import { fetchClientEvents } from '../lib/api.js'
 import { describeEvents, filterEvents, previousRange, summarize } from '../lib/aggregate.js'
 import { typeStats } from '../lib/deviceType.js'
@@ -39,14 +40,6 @@ const readNotes = (slug) => {
   } catch {
     return ''
   }
-}
-
-/** Ao entrar, a página vira "modo relatório": impressão em folhas A4 sem margem do navegador. */
-function useReportMode() {
-  useEffect(() => {
-    document.documentElement.classList.add('report-mode')
-    return () => document.documentElement.classList.remove('report-mode')
-  }, [])
 }
 
 export default function ReportBuilderPage({ slug }) {
@@ -134,7 +127,7 @@ export default function ReportBuilderPage({ slug }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <style>{'@media print { @page { size: A4 portrait; margin: 0; } }'}</style>
+      <style>{REPORT_PAGE_CSS}</style>
       <div className="no-print flex flex-col gap-4">
         <PageHeader
           title={`Relatório · ${client.name}`}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react'
 import { ExportContext } from './ui/exportContext.js'
 import { describeFilters } from '../lib/filterText.js'
+import { qs } from '../lib/router.js'
 import FilterBar from './FilterBar.jsx'
 import KpiRow from './KpiRow.jsx'
 import OffendersPanel from './OffendersPanel.jsx'
@@ -27,7 +28,7 @@ const monthOf = (day) => {
  * os guarda na URL), então todo recorte pode ser compartilhado como link.
  * `onFiltersChange(filtros, { gran })`: gran opcional troca a escala da linha do tempo junto.
  */
-export default function Dashboard({ events, bounds, filters, onFiltersChange, siteNames, exportName, clientName, gran = 'auto' }) {
+export default function Dashboard({ events, bounds, filters, onFiltersChange, siteNames, exportName, clientName, slug, gran = 'auto' }) {
   const setFilters = (fn, opts) => onFiltersChange(typeof fn === 'function' ? fn(filters) : fn, opts)
 
   const list = useMemo(() => filterEvents(events, filters), [events, filters])
@@ -98,6 +99,7 @@ export default function Dashboard({ events, bounds, filters, onFiltersChange, si
             selectedDay={filters.from && filters.from === filters.to ? filters.from : null}
             onClear={() => setFilters((f) => ({ ...f, devs: [] }))}
             onExclude={() => excludeDevice(single)}
+          reportTo={slug && `/relatorios/${slug}/dispositivo${qs({ dev: single, de: filters.from, ate: filters.to })}`}
             onPickDay={pickDay}
             onAddDevice={(d) => setFilters((f) => ({ ...f, devs: [...f.devs, d] }))}
           />

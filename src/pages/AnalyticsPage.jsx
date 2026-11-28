@@ -106,7 +106,7 @@ export default function AnalyticsPage({ slug }) {
     <div className="flex flex-col gap-4">
       {header}
       <AnalyticsTabs slug={slug} current="geral" />
-      <Dashboard events={events} bounds={bounds} filters={filters} onFiltersChange={setFilters} siteNames={siteNames} exportName={`sdai-${slug}`} clientName={client.name} gran={gran} />
+      <Dashboard events={events} bounds={bounds} filters={filters} onFiltersChange={setFilters} siteNames={siteNames} exportName={`sdai-${slug}`} clientName={client.name} slug={slug} gran={gran} />
     </div>
   )
 }
