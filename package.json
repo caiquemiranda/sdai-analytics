@@ -10,7 +10,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sample:gen": "node scripts/gerar-exemplo.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.49.0",
