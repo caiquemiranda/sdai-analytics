@@ -10,6 +10,7 @@ import AnalyticsPage from './pages/AnalyticsPage.jsx'
 import ReportsPage from './pages/ReportsPage.jsx'
 import DatabasePage from './pages/DatabasePage.jsx'
 import DbEventsPage from './pages/DbEventsPage.jsx'
+import InvestigationPage from './pages/InvestigationPage.jsx'
 import { ClientsContext } from './hooks/clients.js'
 import { useAsync } from './hooks/useAsync.js'
 import { useTheme } from './hooks/useTheme.js'
@@ -33,6 +34,13 @@ function resolve(path, clients) {
   if ((m = matchPath('/:section', path)) && section(m.section)) {
     const s = section(m.section)
     return { key: path, page: <ClientsGrid section={s} />, crumbs: [{ label: s.label }] }
+  }
+  if ((m = matchPath('/analytics/:slug/investigacao', path))) {
+    return {
+      key: `/analytics/${m.slug}/investigacao`,
+      page: <InvestigationPage slug={m.slug} />,
+      crumbs: [{ label: 'SDAI Analytics', to: '/analytics' }, { label: name(m.slug), to: `/analytics/${m.slug}` }, { label: 'Investigação de falhas' }],
+    }
   }
   if ((m = matchPath('/banco/:slug/eventos', path))) {
     return {
