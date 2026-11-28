@@ -1,0 +1,4 @@
+# Finais de linha padronizados (LF), exceto scripts do Windows
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.svg text eol=lf
