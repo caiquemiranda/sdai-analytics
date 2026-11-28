@@ -13,6 +13,7 @@ alarmes, falhas e supervisão num painel web.
 [Início rápido](#início-rápido) ·
 [Comandos](#comandos-do-dia-a-dia) ·
 [Configuração](#configuração) ·
+[Backup](#backup-e-restauração) ·
 [Problemas comuns](#problemas-comuns) ·
 [Funcionalidades](#funcionalidades) ·
 [Como funciona](#como-funciona) ·
@@ -81,6 +82,7 @@ Para encerrar: **Ctrl+C** (ou feche a janela). Isso derruba backend e dashboard 
 | `npm run app -- --check` | sobe tudo, confere que dashboard e API respondem, e encerra |
 | `npm run db:demo` | cria o cliente "Planta Demo" e importa o log de exemplo |
 | `npm run db:stats` | clientes, sites e totais do banco |
+| `npm run db:backup` | gera um backup do banco em `backups/` ([detalhes](#backup-e-restauração)) |
 
 Se o backend já estiver rodando, o `npm run app` reaproveita o que está no ar.
 Rodar as partes separadas continua possível: `npm run server` (API) e `npm run dev` (dashboard).
@@ -134,7 +136,60 @@ banco na próxima vez que o servidor subir; os já existentes não são alterado
 | `config/clients.json` | clientes reais |
 | `data/` | logs exportados do TSW e CSVs (só `data/etl.py` é versionado) |
 
-> O repositório é público: esses caminhos estão no `.gitignore` e **nunca** devem ser versionados.
+| `backups/` | arquivos de backup gerados pela linha de comando |
+
+> O repositório é público: esses caminhos (e qualquer `*.json.gz`) estão no `.gitignore` e **nunca** devem ser versionados.
+
+---
+
+## Backup e restauração
+
+O backup é um arquivo **`.json.gz`** (JSON compactado) com os dados do **banco inteiro**
+ou de **um cliente**. Ele serve para guardar uma cópia de segurança e para levar os
+dados de um computador para outro.
+
+### Pela tela
+
+| Onde | Botão | Abrange |
+|---|---|---|
+| **Banco de dados** (cards de clientes) | **Backup do banco** | todos os clientes |
+| **Banco de dados → cliente** | **Backup** | só aquele cliente |
+
+No diálogo, escolha a direção e o que entra:
+
+- **Baixar**: gera o arquivo a partir do que está no sistema e salva na pasta de downloads.
+- **Restaurar**: envia um arquivo de backup para o sistema.
+- Opções (caixas de seleção, pelo menos uma):
+  - **Logs**: sites (painéis), histórico de importações e todos os eventos;
+  - **Dispositivos** (*em breve*): cadastro de dispositivos. A seção já existe no arquivo, mas vai vazia e é ignorada na restauração até o cadastro existir.
+
+### Como a restauração funciona
+
+- **Nunca apaga nem sobrescreve.** O backup é **juntado** ao banco com a mesma regra de
+  deduplicação dos logs: o que já existe é ignorado, o que falta é gravado, e eventos
+  que estavam cortados no banco são completados.
+- **Restaurar de novo não duplica nada.**
+- **Tudo ou nada:** se algo der errado no meio, nada é gravado.
+- **Clientes não se misturam:**
+  - na tela de um cliente, o arquivo precisa conter dados **daquele** cliente (pode ser um backup do banco inteiro: só a parte dele é usada);
+  - um painel que já pertence a outro cliente no banco bloqueia a restauração.
+- Na restauração do banco inteiro, clientes que não existem no banco são cadastrados.
+
+### Pela linha de comando
+
+```bash
+npm run db:backup                                             # banco inteiro → backups/sdai-banco-AAAA-MM-DD.json.gz
+npm run db:backup -- --client demo                            # só um cliente → backups/sdai-demo-AAAA-MM-DD.json.gz
+npm run db:backup -- --client demo D:/copias/demo.json.gz     # escolhendo o arquivo
+npm run db:restore -- backups/sdai-banco-2026-11-28.json.gz   # restaura (junta) no banco
+npm run db:restore -- --client demo arquivo.json.gz           # restaura só aquele cliente
+```
+
+Opções: `--sem-logs` e `--sem-dispositivos` desmarcam as seções.
+
+> **Rotina sugerida:** gere um backup do banco inteiro depois de cada rodada de
+> importação de logs e guarde-o fora do computador (nuvem da empresa ou disco externo).
+> O arquivo contém dados de clientes: trate-o como confidencial.
 
 ---
 
@@ -168,6 +223,7 @@ banco na próxima vez que o servidor subir; os já existentes não são alterado
     - Ranqueia os suspeitos que aparecem antes de mais episódios.
 - **Relatórios**: resumo mês a mês de cada cliente (base do relatório gerencial).
 - **Banco de dados**: histórico armazenado por cliente → site (painel). Mostra integridade, prévia, todos os registros e o envio de log novo, que grava só o que é novo.
+  - **Backup**: baixar e restaurar o banco inteiro ou de um cliente, escolhendo Logs e Dispositivos ([detalhes](#backup-e-restauração)).
 
 **Guias:**
 - [Como analisar os dados](docs/como-analisar.md): passo a passo para técnicos e analistas.
@@ -239,7 +295,8 @@ parede" (o log não tem fuso), então não há conversão.
 | Análise de um dispositivo num dia | `/analytics/demo?de=2026-03-26&ate=2026-03-26&dev=4:M1-12-0` |
 | Investigação de falhas (`?de=&ate=&tipo=&ant=24h&no=&ep=`) | `/analytics/demo/investigacao` |
 | Resumo mensal | `/relatorios/demo` |
-| Banco do cliente (`?upload=1` abre o envio de log) | `/banco/demo` |
+| Banco do cliente (`?upload=1` abre o envio de log; `?backup=baixar` ou `?backup=restaurar` abre o backup) | `/banco/demo` |
+| Backup do banco inteiro | `/banco?backup=baixar` |
 | Todos os registros (paginado no servidor) | `/banco/demo/eventos` |
 
 ### API
@@ -253,6 +310,10 @@ parede" (o log não tem fuso), então não há conversão.
 | `GET /api/clients/:cliente/imports` | histórico de importações |
 | `POST /api/clients/:cliente/imports` | corpo = texto do log. Cabeçalhos: `X-File-Name`, `X-Site-Id`, `X-Create-Site: 1`. Conflitos respondem 409 com `code` (`other-client`, `unknown-panel`, `site-required`) |
 | `GET /api/clients/:cliente/integrity` | volumes, buracos na sequência e conflitos por site |
+| `GET /api/backup?logs=1&devices=1` | baixa o backup do banco inteiro (`.json.gz`) |
+| `POST /api/backup?logs=1&devices=1` | corpo = arquivo de backup; junta ao banco. Erros com `code` (`invalid-backup`, `unsupported-version`, `other-client`, `no-section`) |
+| `GET /api/clients/:cliente/backup?logs=1&devices=1` | backup de um cliente |
+| `POST /api/clients/:cliente/backup?logs=1&devices=1` | restaura no cliente (o arquivo precisa ter dados dele) |
 
 ### Estrutura do código
 
@@ -262,7 +323,8 @@ server/
   index.js         sobe o servidor
   db.js            schema SQLite (clientes → sites → eventos), consultas, integridade
   ingest.js        importação incremental (dedup, completar, renumeração, volumes, site pelo cabeçalho)
-  cli.js           db:import / db:check / db:stats / db:demo
+  backup.js        backup e restauração (banco inteiro ou cliente; seções logs e dispositivos)
+  cli.js           db:import / db:check / db:stats / db:demo / db:backup / db:restore
 src/
   App.jsx          layout (sidebar + topo) e rotas
   pages/           ClientsGrid, AnalyticsPage, InvestigationPage, ReportsPage, DatabasePage, DbEventsPage

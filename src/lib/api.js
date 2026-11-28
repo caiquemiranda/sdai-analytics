@@ -54,3 +54,43 @@ export async function uploadLog(slug, file, { siteId, createSite } = {}) {
   eventsCache.delete(slug)
   return report
 }
+
+// ── Backup ──────────────────────────────────────────────────────────────────
+
+const backupPath = (slug) => (slug ? `/api/clients/${enc(slug)}/backup` : '/api/backup')
+const sectionsQuery = ({ logs, devices }) => new URLSearchParams({ logs: logs ? '1' : '0', devices: devices ? '1' : '0' })
+
+/**
+ * Baixa o backup (do banco inteiro, sem slug, ou de um cliente) e entrega o arquivo ao navegador.
+ * @returns {Promise<{ fileName: string, size: number }>}
+ */
+export async function downloadBackup({ slug, logs, devices }) {
+  let res
+  try {
+    res = await fetch(`${backupPath(slug)}?${sectionsQuery({ logs, devices })}`)
+  } catch {
+    throw new ApiError(0, { error: 'Servidor do SDAI indisponível. Verifique se o backend está rodando (npm run server).' })
+  }
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({})))
+  const fileName = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1] ?? 'sdai-backup.json.gz'
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = Object.assign(document.createElement('a'), { href: url, download: fileName })
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return { fileName, size: blob.size }
+}
+
+/** Envia um backup para o sistema: junta com o banco, nunca apaga. */
+export async function restoreBackup({ slug, file, logs, devices }) {
+  const report = await request(`${backupPath(slug)}?${sectionsQuery({ logs, devices })}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/gzip' },
+    body: file,
+  })
+  if (slug) eventsCache.delete(slug)
+  else eventsCache.clear()
+  return report
+}

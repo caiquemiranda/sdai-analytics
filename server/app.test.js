@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDb } from './db.js'
 import { createApp } from './app.js'
+import { decodeBackup } from './backup.js'
 
 const LOG = [
   'TSW                      Entire Historical Log Report',
@@ -93,6 +94,42 @@ describe('API HTTP', () => {
     expect((await post('demo', '   ')).status).toBe(400)
     expect((await post('demo', 'isto não é um log do TSW')).status).toBe(422)
     expect((await fetch(`${base}/api/nada`)).status).toBe(404)
+  })
+
+  it('backup: baixa o banco inteiro e o de um cliente, com as opções escolhidas', async () => {
+    const all = await fetch(`${base}/api/backup?logs=1&devices=1`)
+    expect(all.status).toBe(200)
+    expect(all.headers.get('content-type')).toBe('application/gzip')
+    expect(all.headers.get('content-disposition')).toMatch(/^attachment; filename="sdai-banco-\d{4}-\d{2}-\d{2}\.json\.gz"$/)
+    const backup = decodeBackup(Buffer.from(await all.arrayBuffer()))
+    expect(backup).toMatchObject({ scope: { type: 'all' }, sections: { logs: true, devices: true } })
+    expect(backup.clients.map((c) => c.slug)).toEqual(['demo', 'outro'])
+
+    const one = await fetch(`${base}/api/clients/demo/backup?devices=0`)
+    expect(one.headers.get('content-disposition')).toContain('sdai-demo-')
+    const b = decodeBackup(Buffer.from(await one.arrayBuffer()))
+    expect(b).toMatchObject({ scope: { type: 'client', slug: 'demo' }, sections: { logs: true, devices: false } })
+
+    expect((await fetch(`${base}/api/backup?logs=0&devices=0`)).status).toBe(400)
+    expect((await fetch(`${base}/api/clients/acme/backup`)).status).toBe(404)
+  })
+
+  it('backup: restaurar junta sem duplicar e recusa arquivo de outro cliente', async () => {
+    const gz = Buffer.from(await (await fetch(`${base}/api/clients/demo/backup`)).arrayBuffer())
+    const restore = (path, body) => fetch(base + path, { method: 'POST', body, headers: { 'Content-Type': 'application/gzip' } })
+
+    const same = await restore('/api/clients/demo/backup?logs=1&devices=1', gz)
+    expect(same.status).toBe(201)
+    expect(await same.json()).toMatchObject({ inserted: 0, duplicates: 2, devices: { skipped: true } })
+
+    const wrong = await restore('/api/clients/outro/backup', gz)
+    expect(wrong.status).toBe(409)
+    expect(await wrong.json()).toMatchObject({ code: 'other-client' })
+    expect((await get('/api/clients/outro')).events).toBe(0)
+
+    expect(await (await restore('/api/backup', gz)).json()).toMatchObject({ inserted: 0, duplicates: 2 })
+    expect((await restore('/api/backup', 'não é backup')).status).toBe(422)
+    expect((await restore('/api/backup', '')).status).toBe(400)
   })
 
   it('serve o dashboard e não deixa sair de dist/', async () => {

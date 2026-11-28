@@ -4,15 +4,24 @@
 //   npm run db:check -- --client demo                                  integridade (buracos na sequência)
 //   npm run db:stats                                                   clientes, sites e totais
 //   npm run db:demo                                                    cliente "Planta Demo" + log de exemplo
-import { readFileSync } from 'node:fs'
-import { basename } from 'node:path'
+//   npm run db:backup [-- --client demo] [--sem-logs] [--sem-dispositivos] [arquivo.json.gz]   gera backup
+//   npm run db:restore -- [--client demo] [--sem-logs] [--sem-dispositivos] arquivo.json.gz     restaura (junta, nunca apaga)
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { openDb, getClient, listClients, listImports, integrity, loadClientsConfig } from './db.js'
 import { IngestError, ingestLog } from './ingest.js'
+import { BackupError, backupFileName, backupSummary, createBackup, decodeBackup, encodeBackup, restoreBackup } from './backup.js'
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
-  options: { client: { type: 'string' }, site: { type: 'string' }, 'novo-site': { type: 'boolean' } },
+  options: {
+    client: { type: 'string' },
+    site: { type: 'string' },
+    'novo-site': { type: 'boolean' },
+    'sem-logs': { type: 'boolean' },
+    'sem-dispositivos': { type: 'boolean' },
+  },
 })
 const [cmd, ...files] = positionals
 const DEMO = ['demo', 'Planta Demo']
@@ -91,6 +100,33 @@ if (cmd === 'import') {
       importacoes: c.events ? listImports(db, getClient(db, c.slug).id).length : 0,
     })),
   )
+} else if (cmd === 'backup' || cmd === 'restore') {
+  const sections = { logs: !opt['sem-logs'], devices: !opt['sem-dispositivos'] }
+  if (opt.client) needClient()
+  try {
+    if (cmd === 'backup') {
+      const backup = createBackup(db, { client: opt.client, ...sections })
+      const out = files[0] ?? join('backups', backupFileName(backup))
+      mkdirSync(dirname(out), { recursive: true })
+      writeFileSync(out, encodeBackup(backup))
+      const s = backupSummary(backup)
+      console.log(`✔ backup em ${out}: ${s.clients} cliente(s), ${s.sites} site(s), ${s.events} eventos${sections.devices ? ' (dispositivos: cadastro ainda não disponível)' : ''}`)
+    } else {
+      if (!files[0]) {
+        console.error('Uso: npm run db:restore -- [--client <cliente>] <arquivo.json.gz>')
+        process.exit(1)
+      }
+      const r = restoreBackup(db, decodeBackup(readFileSync(files[0])), { client: opt.client, ...sections })
+      console.table(r.clients.map((c) => ({ cliente: c.name, criado: c.created ? 'sim' : '', 'sites novos': c.sitesCreated, novos: c.inserted, existentes: c.duplicates, completados: c.completed })))
+      for (const w of r.warnings ?? []) console.warn(`⚠ ${w}`)
+      if (r.devices.skipped) console.log(`ℹ ${r.devices.reason}`)
+      console.log(`✔ restaurado: ${r.inserted} eventos novos, ${r.duplicates} já existiam, ${r.completed} completados (${r.ms} ms)`)
+    }
+  } catch (err) {
+    if (!(err instanceof BackupError)) throw err
+    console.error(`✖ ${err.message}`)
+    process.exitCode = 1
+  }
 } else {
-  console.log('Comandos: import --client <slug> <arquivos...> | check --client <slug> | stats | demo   (banco: SDAI_DB ou db/sdai.sqlite)')
+  console.log('Comandos: import --client <slug> <arquivos...> | check --client <slug> | stats | demo | backup [--client <slug>] [arquivo] | restore [--client <slug>] <arquivo>   (banco: SDAI_DB ou db/sdai.sqlite)')
 }
