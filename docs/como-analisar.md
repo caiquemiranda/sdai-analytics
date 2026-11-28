@@ -179,6 +179,8 @@ quem já falhava de forma intermitente **antes** da queda.
 | Ver minuto a minuto | Escolha um dia e clique na barra, ou escala **1 min** (disponível para períodos curtos) |
 | Ver um dispositivo no tempo todo | Filtro **Dispositivo** sem data: calendário + linha do tempo semanal |
 | Comparar dois detectores | Filtro **Dispositivo** com os dois, ou o **+** em *Falham junto* |
+| Comparar tipos de dispositivo (DF × AM × DT…) | Quadro **Tipos de dispositivo mais problemáticos**: compare *ocorrências por dispositivo*, não o total. Clique na linha (ou filtro **Tipo**) para ver só aquele tipo |
+| Tirar um dispositivo ruidoso da análise | Filtro **Excluir**, ou **Excluir da análise** no painel do dispositivo / ícone de olho no ranking. O selo "sem …" abaixo dos filtros devolve o dispositivo |
 | Achar o causador de quedas | Aba **Investigação de falhas** → ranking de suspeitos |
 | Reconstruir um atendimento | Desligue **Ocultar operacional** e filtre o dia/horário |
 | Enviar a análise a alguém | Copie o endereço do navegador (ele guarda todos os filtros) |
