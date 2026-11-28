@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ArrowDownRight, ArrowRight, ArrowUpRight, FileBarChart, Upload } from 'lucide-react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, FileBarChart, FileText, Upload } from 'lucide-react'
 import ClientLogo from '../components/ui/ClientLogo.jsx'
 import Link from '../components/ui/Link.jsx'
 import { CAT_UI } from '../components/ui/categoryUi.js'
@@ -39,7 +39,20 @@ export default function ReportsPage({ slug }) {
   if (error) return <ErrorState error={error} onRetry={reload} />
   if (loading || !client) return <PageSkeleton label="Carregando relatórios" />
 
-  const header = <PageHeader title={`Relatórios · ${client.name}`} logo={<ClientLogo client={client} />} subtitle={<ClientSubtitle client={client} />} />
+  const header = (
+    <PageHeader
+      title={`Relatórios · ${client.name}`}
+      logo={<ClientLogo client={client} />}
+      subtitle={<ClientSubtitle client={client} />}
+      actions={
+        rows.length > 0 && (
+          <Link to={`/relatorios/${slug}/gerar${qs({ de: rows[0].from, ate: rows[0].to })}`} className={btn.primary}>
+            <FileText size={15} aria-hidden="true" /> Gerar relatório
+          </Link>
+        )
+      }
+    />
+  )
   if (!rows.length) {
     return (
       <div className="flex flex-col gap-5">
@@ -110,9 +123,14 @@ export default function ReportsPage({ slug }) {
                   ))}
                   <td className="tnum py-2.5 pr-3 text-right font-semibold">{fmtInt(r.total)}</td>
                   <td className="py-2.5 pr-5 text-right">
-                    <Link to={`/analytics/${slug}${qs({ de: r.from, ate: r.to })}`} className={btn.ghost}>
-                      Abrir no Analytics <ArrowRight size={13} aria-hidden="true" />
-                    </Link>
+                    <span className="inline-flex gap-1">
+                      <Link to={`/relatorios/${slug}/gerar${qs({ de: r.from, ate: r.to })}`} className={btn.ghost} title="Relatório em A4 deste mês">
+                        <FileText size={13} aria-hidden="true" /> Relatório
+                      </Link>
+                      <Link to={`/analytics/${slug}${qs({ de: r.from, ate: r.to })}`} className={btn.ghost}>
+                        Abrir no Analytics <ArrowRight size={13} aria-hidden="true" />
+                      </Link>
+                    </span>
                   </td>
                 </tr>
               ))}

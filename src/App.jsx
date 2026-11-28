@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Compass } from 'lucide-react'
 import Sidebar from './components/layout/Sidebar.jsx'
 import Topbar from './components/layout/Topbar.jsx'
 import Link from './components/ui/Link.jsx'
-import { EmptyState } from './components/ui/states.jsx'
+import { EmptyState, PageSkeleton } from './components/ui/states.jsx'
 import { btn } from './components/ui/styles.js'
 import ClientsGrid from './pages/ClientsGrid.jsx'
 import AnalyticsPage from './pages/AnalyticsPage.jsx'
@@ -12,6 +12,9 @@ import DatabasePage from './pages/DatabasePage.jsx'
 import DbEventsPage from './pages/DbEventsPage.jsx'
 import InvestigationPage from './pages/InvestigationPage.jsx'
 import AdminClientsPage from './pages/AdminClientsPage.jsx'
+
+// relatório impresso: carregado sob demanda (usa os gráficos)
+const ReportBuilderPage = lazy(() => import('./pages/ReportBuilderPage.jsx'))
 import { ClientsContext } from './hooks/clients.js'
 import { useAsync } from './hooks/useAsync.js'
 import { useTheme } from './hooks/useTheme.js'
@@ -44,6 +47,13 @@ function resolve(path, clients) {
       key: `/analytics/${m.slug}/investigacao`,
       page: <InvestigationPage slug={m.slug} />,
       crumbs: [{ label: 'SDAI Analytics', to: '/analytics' }, { label: name(m.slug), to: `/analytics/${m.slug}` }, { label: 'Investigação de falhas' }],
+    }
+  }
+  if ((m = matchPath('/relatorios/:slug/gerar', path))) {
+    return {
+      key: path,
+      page: <ReportBuilderPage slug={m.slug} />,
+      crumbs: [{ label: 'Relatórios', to: '/relatorios' }, { label: name(m.slug), to: `/relatorios/${m.slug}` }, { label: 'Gerar relatório' }],
     }
   }
   if ((m = matchPath('/banco/:slug/eventos', path))) {
@@ -138,7 +148,7 @@ export default function App() {
           <Topbar crumbs={route.crumbs} onMenu={() => setDrawer(true)} isDark={isDark} onToggleTheme={toggle} />
           <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-[1500px] flex-1 px-4 py-5 outline-none sm:px-6">
             <div key={route.key} className="animate-fade-in">
-              {route.page}
+              <Suspense fallback={<PageSkeleton label="Carregando" />}>{route.page}</Suspense>
             </div>
           </main>
         </div>
