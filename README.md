@@ -38,18 +38,7 @@ git clone https://github.com/caiquemiranda/sdai-analytics.git
 cd sdai-analytics
 ```
 
-### 3. (Opcional) Carregar os dados de exemplo
-
-O repositório não traz dados de clientes. Para explorar o sistema, carregue o
-**log de exemplo** (instalação fictícia "Planta Demo", 12 semanas, ~5 mil eventos
-com detector intermitente, cascata no laço, falha de placa e de terra):
-
-```bash
-npm install
-npm run db:demo
-```
-
-### 4. Rodar: um comando só
+### 3. Rodar: um comando só
 
 ```bash
 npm run app
@@ -64,9 +53,31 @@ O comando:
 No Windows também dá para dar **dois cliques em `iniciar.cmd`**.
 Para encerrar: **Ctrl+C** (ou feche a janela). Isso derruba backend e dashboard juntos.
 
-> Com o sistema aberto, vá em **SDAI Analytics → Planta Demo**. Para os dados
-> reais, cadastre os clientes ([Configuração](#clientes)) e envie os logs em
+> **Windows/PowerShell:** se aparecer *"a execução de scripts foi desabilitada neste sistema"*,
+> use `npm.cmd` no lugar de `npm` (ex.: `npm.cmd run app`) ou os arquivos `iniciar.cmd` / `iniciar-demo.cmd`.
+> Veja [Problemas comuns](#problemas-comuns).
+
+### 4. Ver com dados de exemplo (demonstração)
+
+O repositório não traz dados de clientes. Para explorar o sistema sem tocar no banco real:
+
+```bash
+npm run demo
+```
+
+ou **dois cliques em `iniciar-demo.cmd`**. O modo demonstração:
+- usa um **banco separado** (`db/demo.sqlite`), carregado com o **log de exemplo**
+  (instalação fictícia "Planta Demo", 12 semanas, ~5 mil eventos com detector intermitente,
+  cascata no laço, falha de placa e de terra);
+- mostra só os clientes de exemplo (`config/clients.example.json`);
+- roda o backend na porta **3002**, então pode ficar aberto ao mesmo tempo que o app real;
+- abre direto em `/analytics/demo`.
+
+Rodar de novo não duplica nada. Para começar do zero, apague `db/demo.sqlite`.
+
+> Com o app real aberto, cadastre os clientes ([Configuração](#clientes)) e envie os logs em
 > **Banco de dados → cliente → Subir novo log**.
+> (Também dá para carregar o exemplo no banco real com `npm run db:demo`, mas o modo demonstração é mais limpo.)
 
 **Próximo passo:** o [guia de análise](docs/como-analisar.md) explica, passo a passo, como investigar os dados.
 
@@ -80,7 +91,8 @@ Para encerrar: **Ctrl+C** (ou feche a janela). Isso derruba backend e dashboard 
 | `npm run app:prod` | compila o dashboard e serve tudo pelo backend em http://127.0.0.1:3001 (um processo só) |
 | `npm run app -- --no-open` | não abre o navegador |
 | `npm run app -- --check` | sobe tudo, confere que dashboard e API respondem, e encerra |
-| `npm run db:demo` | cria o cliente "Planta Demo" e importa o log de exemplo |
+| `npm run demo` | modo demonstração: banco separado com o log de exemplo, porta 3002 ([detalhes](#4-ver-com-dados-de-exemplo-demonstração)) |
+| `npm run db:demo` | cria o cliente "Planta Demo" e importa o log de exemplo **no banco atual** |
 | `npm run db:stats` | clientes, sites e totais do banco |
 | `npm run db:backup` | gera um backup do banco em `backups/` ([detalhes](#backup-e-restauração)) |
 
@@ -109,6 +121,7 @@ Opções do import: `--site <id>` para um arquivo sem cabeçalho num cliente com
 | `PORT` | `3001` | porta do backend |
 | `HOST` | `127.0.0.1` | interface de rede. Use `0.0.0.0` para expor na rede local (**não há login**: só em rede confiável) |
 | `SDAI_DB` | `db/sdai.sqlite` | caminho do banco. Útil para testes com um banco temporário |
+| `SDAI_CLIENTS` | `config/clients.json` | arquivo com a lista de clientes (o modo demonstração usa `config/clients.example.json`) |
 
 Exemplo (PowerShell): `$env:SDAI_DB = "C:\temp\teste.sqlite"; npm run app`
 
@@ -132,7 +145,7 @@ banco na próxima vez que o servidor subir; os já existentes não são alterado
 
 | Caminho | Conteúdo |
 |---|---|
-| `db/` | banco SQLite com o histórico importado |
+| `db/` | banco SQLite com o histórico importado (`sdai.sqlite`) e o da demonstração (`demo.sqlite`) |
 | `config/clients.json` | clientes reais |
 | `data/` | logs exportados do TSW e CSVs (só `data/etl.py` é versionado) |
 
@@ -197,6 +210,8 @@ Opções: `--sem-logs` e `--sem-dispositivos` desmarcam as seções.
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
+| *"npm.ps1 não pode ser carregado porque a execução de scripts foi desabilitada"* | política de execução do PowerShell bloqueia o `npm.ps1` | Use `npm.cmd run app` (ou `iniciar.cmd`). Para liberar de vez só no seu usuário: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (decisão sua ou da TI da empresa) |
+| A "Planta Demo" não aparece | o banco real não tem o exemplo, e o `config/clients.json` lista só os clientes reais | Use `npm run demo` |
 | `Node X é antigo` ao rodar `npm run app` | Node anterior ao 22.13 | Instale o Node 22 LTS mais recente em https://nodejs.org |
 | "Servidor do SDAI indisponível" no navegador | backend parado | Rode `npm run app` (ou `npm run server`) e recarregue a página |
 | Dashboard abre em outra porta (5174, 5175…) | a 5173 está ocupada por outro Vite | Normal: use o endereço mostrado no terminal |
@@ -340,7 +355,7 @@ src/
   assets/brand/    logo IBSystems em SVG (vetorizada da imagem original) e ícone "iB"
 config/            clients.example.json (versionado) e clients.json (local, clientes reais)
 samples/           exemplo-tsw.txt: log fictício para testes, demonstração e documentação
-scripts/           start.mjs (npm run app), gerar-exemplo.mjs, test-incremental.mjs, validate-log.mjs
+scripts/           start.mjs (npm run app / npm run demo), gerar-exemplo.mjs, test-incremental.mjs, validate-log.mjs
 docs/              como-analisar.md (guia de análise) e guia-ux.md (UX/data viz)
 data/etl.py        mesma gramática em Python/pandas (uso offline / análise)
 ```
