@@ -26,6 +26,8 @@ function Stat({ icon: Icon, label, value, hint }) {
  */
 export default function DevicePanel({ all, inRange, dev, selectedDay, onClear, onExclude, onPickDay, onAddDevice }) {
   const p = useMemo(() => deviceProfile(all, inRange, dev), [all, inRange, dev])
+  // dias com qualquer registro do painel: o resto do calendário é "sem log", não "sem falha"
+  const covered = useMemo(() => new Set(all.map((e) => e.day)), [all])
   const short = p.intervals.slice(0, 2).reduce((a, b) => a + b.count, 0)
   const totalGaps = p.intervals.reduce((a, b) => a + b.count, 0)
   const intermittent = totalGaps >= 5 && short / totalGaps >= INTERMITTENT_SHARE
@@ -94,7 +96,7 @@ export default function DevicePanel({ all, inRange, dev, selectedDay, onClear, o
         <h3 className="text-[13px] font-semibold">Histórico completo</h3>
         <p className="mb-2 text-xs text-muted">Cada quadrado é um dia. Clique num dia para ver a linha do tempo minuto a minuto.</p>
         {p.history.first ? (
-          <CalendarHeatmap perDay={p.history.perDay} from={new Date(p.history.first).toISOString().slice(0, 10)} to={new Date(p.history.last).toISOString().slice(0, 10)} selected={selectedDay} onPick={onPickDay} />
+          <CalendarHeatmap perDay={p.history.perDay} from={new Date(p.history.first).toISOString().slice(0, 10)} to={new Date(p.history.last).toISOString().slice(0, 10)} selected={selectedDay} onPick={onPickDay} covered={covered} />
         ) : (
           <p className="text-sm text-muted">Sem ocorrências relevantes no histórico.</p>
         )}
