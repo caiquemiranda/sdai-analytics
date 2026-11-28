@@ -21,7 +21,9 @@
     "db:check": "node --disable-warning=ExperimentalWarning server/cli.js check",
     "db:stats": "node --disable-warning=ExperimentalWarning server/cli.js stats",
     "sample:gen": "node scripts/gerar-exemplo.mjs",
-    "db:demo": "node --disable-warning=ExperimentalWarning server/cli.js demo"
+    "db:demo": "node --disable-warning=ExperimentalWarning server/cli.js demo",
+    "db:backup": "node --disable-warning=ExperimentalWarning server/cli.js backup",
+    "db:restore": "node --disable-warning=ExperimentalWarning server/cli.js restore"
   },
   "dependencies": {
     "lucide-react": "^1.49.0",

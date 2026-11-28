@@ -20,6 +20,8 @@ db/
 data/*
 !data/etl.py
 config/clients.json
+backups/
+*.json.gz
 
 # Editores e sistema
 .vscode/*
