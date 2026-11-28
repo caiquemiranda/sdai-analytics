@@ -249,6 +249,7 @@ Opções: `--sem-logs` e `--sem-dispositivos` desmarcam as seções.
     - Mostra quem deu sinal **antes** de cada episódio no mesmo nó (janela de 1 h a 72 h), com a linha do tempo do episódio.
     - Ranqueia os suspeitos que aparecem antes de mais episódios.
 - **Relatórios**: resumo mês a mês de cada cliente (base do relatório gerencial).
+  - **Resumo do mês** (clique no mês): dashboard simples com os 4 indicadores contra o mês anterior, eventos por dia, pontos que mais apareceram, nós e tipos de dispositivo; cada número abre o Analytics no recorte.
   - **Relatório personalizado em A4** (botão **Gerar relatório**, no Analytics e em Relatórios): você marca o que entra (cabeçalho com logo e contato do cliente, 4 indicadores, eventos ao longo do tempo, eventos por nó, quando ocorrem, top 10 de reincidência de alarme, de falha de dispositivo, de falha de sistema e de supervisão, tipos de dispositivo, resumo mensal e observações). O sistema diagrama os blocos em folhas A4 sem cortar nenhum e sem vãos, e a impressão / PDF sai sem o cabeçalho e o rodapé do navegador. Usa o mesmo recorte do Analytics (período, tipo, dispositivos excluídos…).
 - **Banco de dados**: histórico armazenado por cliente → site (painel). Mostra integridade, prévia, todos os registros e o envio de log novo, que grava só o que é novo.
   - **Backup**: baixar e restaurar o banco inteiro ou de um cliente, escolhendo Logs e Dispositivos ([detalhes](#backup-e-restauração)).
@@ -326,6 +327,7 @@ parede" (o log não tem fuso), então não há conversão.
 | Resumo mensal | `/relatorios/demo` |
 | Relatório personalizado (filtros do Analytics + `?blocos=cab,kpi,tempo,…`) | `/relatorios/demo/gerar?de=2026-03-01&ate=2026-03-31` |
 | Relatório de um dispositivo (`?dev=&de=&ate=&blocos=`) | `/relatorios/demo/dispositivo?dev=4:M1-12-0` |
+| Resumo de um mês | `/relatorios/demo/mes/2026-02` |
 | Banco do cliente (`?upload=1` abre o envio de log; `?backup=baixar` ou `?backup=restaurar` abre o backup) | `/banco/demo` |
 | Backup do banco inteiro | `/banco?backup=baixar` |
 | Todos os registros (paginado no servidor) | `/banco/demo/eventos` |
@@ -363,7 +365,8 @@ server/
   cli.js           db:import / db:check / db:stats / db:demo / db:backup / db:restore
 src/
   App.jsx          layout (sidebar + topo) e rotas
-  pages/           ClientsGrid, AnalyticsPage, InvestigationPage, ReportsPage, DatabasePage, DbEventsPage, AdminClientsPage
+  pages/           ClientsGrid, AnalyticsPage, InvestigationPage, ReportsPage, MonthSummaryPage, ReportBuilderPage,
+                   DeviceReportPage, DatabasePage, DbEventsPage, AdminClientsPage
   components/      layout/ (Sidebar, Topbar), Dashboard e seus blocos, UploadDialog, ui/*
   components/report/ folhas A4 (ReportPaper: mede e pagina) e blocos do relatório impresso
   lib/
