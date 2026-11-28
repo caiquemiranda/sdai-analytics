@@ -21,7 +21,12 @@ export default function TypesPanel({ list, bounds, activeTypes, onPickType }) {
   const shown = all ? rows : rows.slice(0, PAGE)
 
   return (
-    <Card title="Tipos de dispositivo mais problemáticos" subtitle="Ocorrências relevantes por dispositivo instalado de cada tipo · clique para filtrar o tipo">
+    <Card
+      title="Tipos de dispositivo mais problemáticos"
+      subtitle="Ocorrências relevantes por dispositivo instalado de cada tipo · clique para filtrar o tipo"
+      exportSubtitle="Ocorrências relevantes por dispositivo instalado de cada tipo"
+      exportable
+    >
       <div className="mt-3 overflow-x-auto border-t border-line">
         <table className="w-full min-w-[720px] text-left text-[13px]">
           <thead className="text-xs text-muted">

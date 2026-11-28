@@ -1,4 +1,6 @@
 import { lazy, Suspense, useMemo } from 'react'
+import { ExportContext } from './ui/exportContext.js'
+import { describeFilters } from '../lib/filterText.js'
 import FilterBar from './FilterBar.jsx'
 import KpiRow from './KpiRow.jsx'
 import OffendersPanel from './OffendersPanel.jsx'
@@ -25,7 +27,7 @@ const monthOf = (day) => {
  * os guarda na URL), então todo recorte pode ser compartilhado como link.
  * `onFiltersChange(filtros, { gran })`: gran opcional troca a escala da linha do tempo junto.
  */
-export default function Dashboard({ events, bounds, filters, onFiltersChange, siteNames, exportName, gran = 'auto' }) {
+export default function Dashboard({ events, bounds, filters, onFiltersChange, siteNames, exportName, clientName, gran = 'auto' }) {
   const setFilters = (fn, opts) => onFiltersChange(typeof fn === 'function' ? fn(filters) : fn, opts)
 
   const list = useMemo(() => filterEvents(events, filters), [events, filters])
@@ -74,44 +76,55 @@ export default function Dashboard({ events, bounds, filters, onFiltersChange, si
 
   const single = filters.devs.length === 1 ? filters.devs[0] : null
 
+  // legenda das imagens exportadas: cliente, recorte e origem dos dados
+  const exportCtx = useMemo(
+    () => ({
+      file: exportName,
+      caption: [clientName, ...describeFilters(filters, bounds, { siteNames }), `Fonte: histórico do painel TSW · gerado em ${new Date().toLocaleDateString('pt-BR')}`].filter(Boolean),
+    }),
+    [exportName, clientName, filters, bounds, siteNames],
+  )
+
   return (
-    <div id="dashboard-top" className="flex scroll-mt-20 flex-col gap-4">
-      <FilterBar filters={filters} bounds={bounds} onChange={setFilters} matched={list.length} siteNames={siteNames} />
+    <ExportContext.Provider value={exportCtx}>
+      <div id="dashboard-top" className="flex scroll-mt-20 flex-col gap-4">
+        <FilterBar filters={filters} bounds={bounds} onChange={setFilters} matched={list.length} siteNames={siteNames} />
 
-      {single && (
-        <DevicePanel
-          all={events}
-          inRange={list}
-          dev={single}
-          selectedDay={filters.from && filters.from === filters.to ? filters.from : null}
-          onClear={() => setFilters((f) => ({ ...f, devs: [] }))}
-          onExclude={() => excludeDevice(single)}
-          onPickDay={pickDay}
-          onAddDevice={(d) => setFilters((f) => ({ ...f, devs: [...f.devs, d] }))}
-        />
-      )}
-      {filters.devs.length > 1 && (
-        <DeviceCompare list={list} devs={filters.devs} filters={filters} labels={labels} onRemove={(d) => setFilters((f) => ({ ...f, devs: f.devs.filter((x) => x !== d) }))} />
-      )}
+        {single && (
+          <DevicePanel
+            all={events}
+            inRange={list}
+            dev={single}
+            selectedDay={filters.from && filters.from === filters.to ? filters.from : null}
+            onClear={() => setFilters((f) => ({ ...f, devs: [] }))}
+            onExclude={() => excludeDevice(single)}
+            onPickDay={pickDay}
+            onAddDevice={(d) => setFilters((f) => ({ ...f, devs: [...f.devs, d] }))}
+          />
+        )}
+        {filters.devs.length > 1 && (
+          <DeviceCompare list={list} devs={filters.devs} filters={filters} labels={labels} onRemove={(d) => setFilters((f) => ({ ...f, devs: f.devs.filter((x) => x !== d) }))} />
+        )}
 
-      <KpiRow kpi={kpi} prev={prev} activeCats={filters.cats} onToggleCat={toggleCat} />
+        <KpiRow kpi={kpi} prev={prev} activeCats={filters.cats} onToggleCat={toggleCat} />
 
-      <Suspense fallback={<ChartsFallback />}>
-        <ChartsSection
-          summary={summary}
-          onPickNode={pickNode}
-          gran={gran}
-          onGranChange={(g) => setFilters(filters, { gran: g })}
-          onPickRange={pickRange}
-          onZoomOut={hasPeriod ? zoomOut : null}
-        />
-      </Suspense>
+        <Suspense fallback={<ChartsFallback />}>
+          <ChartsSection
+            summary={summary}
+            onPickNode={pickNode}
+            gran={gran}
+            onGranChange={(g) => setFilters(filters, { gran: g })}
+            onPickRange={pickRange}
+            onZoomOut={hasPeriod ? zoomOut : null}
+          />
+        </Suspense>
 
-      <TypesPanel list={list} bounds={bounds} activeTypes={filters.types} onPickType={toggleType} />
-      <OffendersPanel offenders={summary.offenders} onPickDevice={pickDevice} onExcludeDevice={excludeDevice} />
-      <div id="log" className="scroll-mt-20">
-        <EventTable events={list} fileName={exportName} onPickDevice={pickDevice} />
+        <TypesPanel list={list} bounds={bounds} activeTypes={filters.types} onPickType={toggleType} />
+        <OffendersPanel offenders={summary.offenders} onPickDevice={pickDevice} onExcludeDevice={excludeDevice} />
+        <div id="log" className="scroll-mt-20">
+          <EventTable events={list} fileName={exportName} onPickDevice={pickDevice} />
+        </div>
       </div>
-    </div>
+    </ExportContext.Provider>
   )
 }

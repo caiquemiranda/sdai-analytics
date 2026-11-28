@@ -1,30 +1,77 @@
-import { useState } from 'react'
-import { Table2, BarChart3 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { BarChart3, ImageDown, Loader2, Table2 } from 'lucide-react'
+import { useExport } from './exportContext.js'
+import { exportCardImage, safeName } from '../../lib/exportImage.js'
 
-export function Card({ title, subtitle, actions, children, className = '' }) {
+/** Botão "Imagem": baixa o conteúdo do card como PNG com título e legenda. */
+function ExportButton({ target, title, subtitle }) {
+  const ctx = useExport()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  if (!ctx) return null
+  const run = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await exportCardImage(target.current, { title, subtitle, caption: ctx.caption, fileName: `${ctx.file}-${safeName(title)}` })
+    } catch {
+      setError('Não foi possível gerar a imagem')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={run}
+      disabled={busy}
+      title={error ?? 'Baixar como imagem (PNG) com título e legenda, para incluir no relatório'}
+      className="no-print inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-xs font-medium text-ink-2 hover:bg-surface-2 disabled:opacity-60"
+    >
+      {busy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : <ImageDown size={13} aria-hidden="true" />}
+      {error ? 'Erro' : 'Imagem'}
+    </button>
+  )
+}
+
+/**
+ * Card padrão. `exportable` mostra o botão "Imagem" (quando a página fornece o
+ * contexto de exportação); `exportSubtitle` substitui o subtítulo na imagem
+ * (sem instruções de clique, que não fazem sentido no papel).
+ */
+export function Card({ title, subtitle, actions, children, className = '', exportable = false, exportSubtitle }) {
+  const body = useRef(null)
+  const exportBtn = exportable && <ExportButton target={body} title={title} subtitle={exportSubtitle ?? subtitle} />
   return (
     <section className={`print-break min-w-0 rounded-xl border border-line bg-surface ${className}`}>
-      {(title || actions) && (
+      {(title || actions || exportBtn) && (
         <header className="flex flex-wrap items-start justify-between gap-2 px-5 pt-4">
           <div>
             <h2 className="text-sm font-semibold text-ink">{title}</h2>
             {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
           </div>
-          {actions}
+          {(actions || exportBtn) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {actions}
+              {exportBtn}
+            </div>
+          )}
         </header>
       )}
-      {children}
+      <div ref={body}>{children}</div>
     </section>
   )
 }
 
 /** Cartão de gráfico com alternância gráfico ⇄ tabela (equivalente acessível). */
-export function ChartCard({ title, subtitle, legend, chart, table, toolbar, className = '' }) {
+export function ChartCard({ title, subtitle, exportSubtitle, legend, chart, table, toolbar, className = '' }) {
   const [view, setView] = useState('chart')
   return (
     <Card
       title={title}
       subtitle={subtitle}
+      exportSubtitle={exportSubtitle}
+      exportable
       className={className}
       actions={
         (table || toolbar) && (
