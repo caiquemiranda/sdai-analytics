@@ -9,32 +9,13 @@ import { useClient } from '../hooks/clients.js'
 import { useAsync } from '../hooks/useAsync.js'
 import { ClientSubtitle } from './AnalyticsPage.jsx'
 import { fetchClientEvents } from '../lib/api.js'
-import { EMPTY_FILTERS, delta, describeEvents, filterEvents } from '../lib/aggregate.js'
+import { delta } from '../lib/aggregate.js'
+import { MONTH_CATS, monthlyRows } from '../lib/monthly.js'
 import { CATEGORIES } from '../lib/classify.js'
 import { fmtInt, fmtMonth } from '../lib/format.js'
 import { qs } from '../lib/router.js'
 
-const CATS = ['fire', 'device', 'supervisory', 'trouble']
-
-const monthBounds = (ym) => {
-  const [y, m] = ym.split('-').map(Number)
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
-  return { from: `${ym}-01`, to: `${ym}-${String(last).padStart(2, '0')}` }
-}
-
-/** Uma linha por mês: o que o relatório gerencial mensal precisa comparar. */
-function monthlyRows(events) {
-  const b = describeEvents(events)
-  const rows = b.months.map((ym) => {
-    const r = monthBounds(ym)
-    const list = filterEvents(events, { ...EMPTY_FILTERS, ...r })
-    const counts = Object.fromEntries(CATS.map((c) => [c, 0]))
-    for (const e of list) if (e.cat in counts) counts[e.cat]++
-    return { ym, ...r, counts, total: CATS.reduce((a, c) => a + counts[c], 0), partial: r.from < b.min || r.to > b.max }
-  })
-  rows.forEach((row, i) => (row.prev = rows[i - 1] ?? null))
-  return rows.reverse()
-}
+const CATS = MONTH_CATS
 
 function Delta({ cur, prev }) {
   const d = delta(cur, prev)
