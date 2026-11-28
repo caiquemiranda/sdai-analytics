@@ -8,6 +8,7 @@ import { useClient } from '../hooks/clients.js'
 import { useAsync } from '../hooks/useAsync.js'
 import { fetchClientEvents } from '../lib/api.js'
 import { GRANULARITIES, describeEvents } from '../lib/aggregate.js'
+import AnalyticsTabs from '../components/AnalyticsTabs.jsx'
 import { filtersFromQuery, filtersToQuery } from '../lib/filterParams.js'
 import { fmtAgo, fmtDate, fmtInt } from '../lib/format.js'
 import { navigate, qs, useLocation } from '../lib/router.js'
@@ -99,6 +100,7 @@ export default function AnalyticsPage({ slug }) {
   return (
     <div className="flex flex-col gap-4">
       {header}
+      <AnalyticsTabs slug={slug} current="geral" />
       <Dashboard events={events} bounds={bounds} filters={filters} onFiltersChange={setFilters} siteNames={siteNames} exportName={`sdai-${slug}`} gran={gran} />
     </div>
   )
