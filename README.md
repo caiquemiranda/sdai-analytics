@@ -1,52 +1,43 @@
 # IBSystems · SDAI
 
+[![CI](https://github.com/caiquemiranda/sdai-analytics/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/caiquemiranda/sdai-analytics/actions/workflows/ci.yml)
+
 Sistema de relatórios e monitoramento de detecção de incêndio a partir do
 histórico dos painéis TSW (Simplex), por cliente.
 
-- **SDAI Analytics**: painel de cada cliente com alarmes, falhas de dispositivo, supervisão e falhas de sistema, filtros na URL, drill-down e comparação com o período anterior.
-  - **Linha do tempo de semana até 1 minuto.** Clique numa barra para aproximar ou arraste para selecionar um trecho. "Afastar" volta um nível. O período aceita hora (ex.: 26/03 das 01:00 às 05:00).
-  - **Filtro de dispositivo.** Com um dispositivo, o painel de análise mostra:
-    - o calendário de todo o histórico (clique no dia para ver minuto a minuto);
-    - o tempo entre ocorrências, que indica comportamento intermitente;
-    - a maior rajada em 1 h;
-    - quem "falha junto".
-    Com vários dispositivos, eles aparecem lado a lado numa linha do tempo.
-  - **Investigação de falhas** (aba).
-    - Detecta episódios: cascata no laço (3+ dispositivos sem resposta em até 2 min), falha de placa, falha de terra e nó fora da rede.
-    - Mostra quem deu sinal **antes** de cada episódio no mesmo nó (janela de 1 h a 72 h), com a linha do tempo do episódio.
-    - Ranqueia os suspeitos que aparecem antes de mais episódios.
-- **Relatórios**: resumo mês a mês de cada cliente (base do relatório gerencial).
-- **Banco de dados**: histórico armazenado por cliente → site (painel). Mostra integridade, prévia, todos os registros e o envio de log novo, que grava só o que é novo.
+O sistema importa o **Entire Historical Log Report** (.txt) exportado do TSW,
+guarda tudo num banco local por **cliente → site (painel) → eventos** e mostra
+alarmes, falhas e supervisão num painel web.
 
-**Como analisar os dados (passo a passo para técnicos e analistas): [docs/como-analisar.md](docs/como-analisar.md).**
-Guia de UX e data viz do projeto: [docs/guia-ux.md](docs/guia-ux.md).
+**Sumário:**
+[Início rápido](#início-rápido) ·
+[Comandos](#comandos-do-dia-a-dia) ·
+[Configuração](#configuração) ·
+[Problemas comuns](#problemas-comuns) ·
+[Funcionalidades](#funcionalidades) ·
+[Como funciona](#como-funciona) ·
+[Referência](#referência) ·
+[Desenvolvimento](#desenvolvimento)
 
-## Rodando
+---
 
-Requer **Node ≥ 22.13** (usa o SQLite embutido no Node, sem dependência nativa).
+## Início rápido
 
-**Um comando só** (instala as dependências na 1ª vez, sobe backend + dashboard e abre o navegador):
+### 1. Pré-requisitos
+
+| Ferramenta | Versão | Como conferir |
+|---|---|---|
+| [Node.js](https://nodejs.org) | **22.13 ou mais novo** (usa o SQLite embutido no Node, sem dependência nativa) | `node -v` |
+| Git | qualquer recente | `git --version` |
+
+### 2. Baixar o projeto
 
 ```bash
-npm run app
+git clone https://github.com/caiquemiranda/sdai-analytics.git
+cd sdai-analytics
 ```
 
-No Windows também dá para dar **dois cliques em `iniciar.cmd`**. Ctrl+C (ou fechar a janela) encerra tudo.
-
-| Comando | O que faz |
-|---|---|
-| `npm run app` | desenvolvimento: backend (porta 3001) + dashboard Vite (5173, ou a próxima livre); recarrega ao salvar |
-| `npm run app:prod` | compila o dashboard e serve tudo pelo backend em http://127.0.0.1:3001 |
-| `npm run app -- --no-open` | não abre o navegador |
-| `npm run app -- --check` | sobe tudo, confere que dashboard e API respondem, e encerra |
-
-Se o backend já estiver rodando, o script reaproveita o que está no ar. Rodar as
-partes separadas continua possível: `npm run server` (API) e `npm run dev` (dashboard).
-
-Variáveis: `PORT` (3001), `HOST` (127.0.0.1; use `0.0.0.0` para expor na rede, **não há login**),
-`SDAI_DB` (caminho do banco, padrão `db/sdai.sqlite`).
-
-### Primeiro uso: dados de exemplo
+### 3. (Opcional) Carregar os dados de exemplo
 
 O repositório não traz dados de clientes. Para explorar o sistema, carregue o
 **log de exemplo** (instalação fictícia "Planta Demo", 12 semanas, ~5 mil eventos
@@ -55,10 +46,69 @@ com detector intermitente, cascata no laço, falha de placa e de terra):
 ```bash
 npm install
 npm run db:demo
+```
+
+### 4. Rodar: um comando só
+
+```bash
 npm run app
 ```
 
-`samples/exemplo-tsw.txt` é gerado por `npm run sample:gen` (determinístico: sempre o mesmo arquivo).
+O comando:
+1. instala as dependências na primeira vez;
+2. sobe o **backend** (API e banco) em `http://127.0.0.1:3001`;
+3. sobe o **dashboard** em `http://localhost:5173` (ou na próxima porta livre);
+4. abre o navegador.
+
+No Windows também dá para dar **dois cliques em `iniciar.cmd`**.
+Para encerrar: **Ctrl+C** (ou feche a janela). Isso derruba backend e dashboard juntos.
+
+> Com o sistema aberto, vá em **SDAI Analytics → Planta Demo**. Para os dados
+> reais, cadastre os clientes ([Configuração](#clientes)) e envie os logs em
+> **Banco de dados → cliente → Subir novo log**.
+
+**Próximo passo:** o [guia de análise](docs/como-analisar.md) explica, passo a passo, como investigar os dados.
+
+---
+
+## Comandos do dia a dia
+
+| Comando | O que faz |
+|---|---|
+| `npm run app` | desenvolvimento: backend (porta 3001) + dashboard Vite (5173, ou a próxima livre); recarrega ao salvar |
+| `npm run app:prod` | compila o dashboard e serve tudo pelo backend em http://127.0.0.1:3001 (um processo só) |
+| `npm run app -- --no-open` | não abre o navegador |
+| `npm run app -- --check` | sobe tudo, confere que dashboard e API respondem, e encerra |
+| `npm run db:demo` | cria o cliente "Planta Demo" e importa o log de exemplo |
+| `npm run db:stats` | clientes, sites e totais do banco |
+
+Se o backend já estiver rodando, o `npm run app` reaproveita o que está no ar.
+Rodar as partes separadas continua possível: `npm run server` (API) e `npm run dev` (dashboard).
+
+### Banco pela linha de comando
+
+```bash
+npm run db:import -- --client demo samples/exemplo-tsw.txt   # importa só o que é novo (aceita vários arquivos)
+npm run db:check -- --client demo                            # integridade: buracos na sequência do TSW
+npm run db:stats                                             # clientes, sites e totais
+```
+
+Opções do import: `--site <id>` para um arquivo sem cabeçalho num cliente com vários sites, e
+`--novo-site` para confirmar o cadastro de um painel novo do cliente.
+
+---
+
+## Configuração
+
+### Variáveis de ambiente
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `PORT` | `3001` | porta do backend |
+| `HOST` | `127.0.0.1` | interface de rede. Use `0.0.0.0` para expor na rede local (**não há login**: só em rede confiável) |
+| `SDAI_DB` | `db/sdai.sqlite` | caminho do banco. Útil para testes com um banco temporário |
+
+Exemplo (PowerShell): `$env:SDAI_DB = "C:\temp\teste.sqlite"; npm run app`
 
 ### Clientes
 
@@ -84,18 +134,50 @@ banco na próxima vez que o servidor subir; os já existentes não são alterado
 | `config/clients.json` | clientes reais |
 | `data/` | logs exportados do TSW e CSVs (só `data/etl.py` é versionado) |
 
-### Banco pela linha de comando
+> O repositório é público: esses caminhos estão no `.gitignore` e **nunca** devem ser versionados.
 
-```bash
-npm run db:import -- --client demo samples/exemplo-tsw.txt   # importa só o que é novo (aceita vários arquivos)
-npm run db:check -- --client demo                            # integridade: buracos na sequência do TSW
-npm run db:stats                                             # clientes, sites e totais
-```
+---
 
-Opções do import: `--site <id>` para um arquivo sem cabeçalho num cliente com vários sites, e
-`--novo-site` para confirmar o cadastro de um painel novo do cliente.
+## Problemas comuns
 
-## Clientes, sites e painéis
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| `Node X é antigo` ao rodar `npm run app` | Node anterior ao 22.13 | Instale o Node 22 LTS mais recente em https://nodejs.org |
+| "Servidor do SDAI indisponível" no navegador | backend parado | Rode `npm run app` (ou `npm run server`) e recarregue a página |
+| Dashboard abre em outra porta (5174, 5175…) | a 5173 está ocupada por outro Vite | Normal: use o endereço mostrado no terminal |
+| `EADDRINUSE` na porta 3001 | outro backend já está rodando | Use o que está no ar, ou encerre-o. No Windows: `netstat -ano \| findstr :3001` e `taskkill /PID <pid> /T /F` |
+| Banco "travado" (`database is locked`) | processo `node` órfão segurando o arquivo | Encerre os processos `node` antigos (Gerenciador de Tarefas) e suba de novo com `npm run app`, que encerra tudo junto ao sair |
+| Nenhum cliente aparece | falta `config/clients.json` e o exemplo foi apagado | Crie `config/clients.json` (seção [Clientes](#clientes)) |
+| Cliente sem dados | nenhum log importado | **Banco de dados → cliente → Subir novo log**, ou `npm run db:demo` para o exemplo |
+
+---
+
+## Funcionalidades
+
+- **SDAI Analytics**: painel de cada cliente com alarmes, falhas de dispositivo, supervisão e falhas de sistema, filtros na URL, drill-down e comparação com o período anterior.
+  - **Linha do tempo de semana até 1 minuto.** Clique numa barra para aproximar ou arraste para selecionar um trecho. "Afastar" volta um nível. O período aceita hora (ex.: 26/03 das 01:00 às 05:00).
+  - **Filtro de dispositivo.** Com um dispositivo, o painel de análise mostra:
+    - o calendário de todo o histórico (clique no dia para ver minuto a minuto);
+    - o tempo entre ocorrências, que indica comportamento intermitente;
+    - a maior rajada em 1 h;
+    - quem "falha junto".
+    Com vários dispositivos, eles aparecem lado a lado numa linha do tempo.
+  - **Investigação de falhas** (aba).
+    - Detecta episódios: cascata no laço (3+ dispositivos sem resposta em até 2 min), falha de placa, falha de terra e nó fora da rede.
+    - Mostra quem deu sinal **antes** de cada episódio no mesmo nó (janela de 1 h a 72 h), com a linha do tempo do episódio.
+    - Ranqueia os suspeitos que aparecem antes de mais episódios.
+- **Relatórios**: resumo mês a mês de cada cliente (base do relatório gerencial).
+- **Banco de dados**: histórico armazenado por cliente → site (painel). Mostra integridade, prévia, todos os registros e o envio de log novo, que grava só o que é novo.
+
+**Guias:**
+- [Como analisar os dados](docs/como-analisar.md): passo a passo para técnicos e analistas.
+- [Guia de UX e data viz](docs/guia-ux.md): decisões de interface e visualização do projeto.
+
+---
+
+## Como funciona
+
+### Clientes, sites e painéis
 
 O cabeçalho do log identifica o painel (`PLANTA DEMO · TSWDEMO01`), e cada painel
 pertence a um único cliente:
@@ -105,7 +187,7 @@ pertence a um único cliente:
 - **Log de um painel de outro cliente**: bloqueado, nada é importado. Isso evita misturar o histórico de clientes.
 - **Arquivo sem cabeçalho** (cortado à mão): vai direto para o site, se o cliente tiver um só; se tiver vários, o sistema pergunta qual.
 
-## Como a deduplicação funciona
+### Deduplicação
 
 Todo registro do log vai para o banco (inclusive os operacionais). A análise do
 que aparece no dashboard é feita na leitura (`src/lib/classify.js`).
@@ -126,24 +208,53 @@ Tabelas:
 - `events` (um registro por evento, único por site, com o bloco original em `raw` para reprocessar no futuro);
 - `imports` (histórico: arquivo, lidos, novos, existentes, avisos).
 
-## Testes
+### Categorias
 
-```bash
-npm test                 # parser, classificação, agregações, ingestão no banco e API
-npm run test:incremental # corta o log de exemplo em 10 partes (data/partes/) e alimenta um banco novo
-npm run validate         # confere o parser contra um log (padrão: o de exemplo) e, se existir, o CSV do etl.py
-```
+| Categoria | Critério |
+|---|---|
+| Alarme de incêndio | estado `FIRE ALARM` |
+| Falha de dispositivo | `NO ANSWER`, `BAD ANSWER`, `HEAD MISSING`, `WRONG DEVICE` |
+| Supervisão anormal | tipo `SUPERVISORY MONITOR` com estado `ABNORMAL` |
+| Falha de sistema | demais estados de trouble (rede, terra, energia, circuito aberto, desabilitação, sujeira…) e CRASH/SHUTDOWN do TSW |
+| Operacional | ON/OFF, acknowledge, reset, silenciar, pontos de utilidade e o pseudo-ponto agregado `SYSTEM PSEUDO STATUS` (oculto por padrão) |
 
-Cenários de ingestão testados com o log de exemplo (5.361 eventos); `test:incremental` também aceita um log real (`-- data/log.txt`):
-- 10 partes em ordem;
-- fora de ordem e repetidas;
-- downloads acumulados;
-- janelas sobrepostas;
-- cortes no meio de eventos;
-- log renumerado;
-- novo volume.
+### Formato do log
 
-## Estrutura
+Cada evento é um bloco de 2–5 linhas (descrição, data + nó, tipo + estado). O
+parser trata descrições quebradas em várias linhas, data sem nó, `NODE 0` sem
+parênteses, detalhes livres (operador/licença/áudio), a linha de crash do SO e
+cabeçalhos/`VOLUME:` repetidos no meio do arquivo. Data/hora são "relógio de
+parede" (o log não tem fuso), então não há conversão.
+
+---
+
+## Referência
+
+### Rotas
+
+| Tela | Endereço |
+|---|---|
+| Cards de clientes de cada área | `/analytics`, `/relatorios`, `/banco` |
+| Painel do cliente (filtros na URL: `?de=&hde=&ate=&hate=&dev=&cat=&no=&site=&estado=&q=&op=1&escala=`) | `/analytics/demo` |
+| Análise de um dispositivo num dia | `/analytics/demo?de=2026-03-26&ate=2026-03-26&dev=4:M1-12-0` |
+| Investigação de falhas (`?de=&ate=&tipo=&ant=24h&no=&ep=`) | `/analytics/demo/investigacao` |
+| Resumo mensal | `/relatorios/demo` |
+| Banco do cliente (`?upload=1` abre o envio de log) | `/banco/demo` |
+| Todos os registros (paginado no servidor) | `/banco/demo/eventos` |
+
+### API
+
+| Rota | O que faz |
+|---|---|
+| `GET /api/clients` | clientes com sites, totais, período e última importação |
+| `GET /api/clients/:cliente` | idem + resumo de integridade |
+| `GET /api/clients/:cliente/events?from=&to=` | todos os eventos (colunar), para o Analytics |
+| `GET /api/clients/:cliente/events/page?page=&size=&q=&site=&order=` | página de registros com busca |
+| `GET /api/clients/:cliente/imports` | histórico de importações |
+| `POST /api/clients/:cliente/imports` | corpo = texto do log. Cabeçalhos: `X-File-Name`, `X-Site-Id`, `X-Create-Site: 1`. Conflitos respondem 409 com `code` (`other-client`, `unknown-panel`, `site-required`) |
+| `GET /api/clients/:cliente/integrity` | volumes, buracos na sequência e conflitos por site |
+
+### Estrutura do código
 
 ```
 server/
@@ -151,7 +262,7 @@ server/
   index.js         sobe o servidor
   db.js            schema SQLite (clientes → sites → eventos), consultas, integridade
   ingest.js        importação incremental (dedup, completar, renumeração, volumes, site pelo cabeçalho)
-  cli.js           db:import / db:check / db:stats
+  cli.js           db:import / db:check / db:stats / db:demo
 src/
   App.jsx          layout (sidebar + topo) e rotas
   pages/           ClientsGrid, AnalyticsPage, InvestigationPage, ReportsPage, DatabasePage, DbEventsPage
@@ -172,44 +283,47 @@ docs/              como-analisar.md (guia de análise) e guia-ux.md (UX/data viz
 data/etl.py        mesma gramática em Python/pandas (uso offline / análise)
 ```
 
-## Rotas
+**Stack:** React 19, Vite, Tailwind 4, Recharts (carregado sob demanda) e lucide-react no
+dashboard; Node puro (`node:http` + `node:sqlite`) no backend, sem dependências; Vitest nos testes.
 
-| Tela | Endereço |
-|---|---|
-| Cards de clientes de cada área | `/analytics`, `/relatorios`, `/banco` |
-| Painel do cliente (filtros na URL: `?de=&hde=&ate=&hate=&dev=&cat=&no=&site=&estado=&q=&op=1&escala=`) | `/analytics/demo` |
-| Análise de um dispositivo num dia | `/analytics/demo?de=2026-03-26&ate=2026-03-26&dev=4:M1-12-0` |
-| Investigação de falhas (`?de=&ate=&tipo=&ant=24h&no=&ep=`) | `/analytics/demo/investigacao` |
-| Resumo mensal | `/relatorios/demo` |
-| Banco do cliente (`?upload=1` abre o envio de log) | `/banco/demo` |
-| Todos os registros (paginado no servidor) | `/banco/demo/eventos` |
+---
 
-## API
+## Desenvolvimento
 
-| Rota | O que faz |
-|---|---|
-| `GET /api/clients` | clientes com sites, totais, período e última importação |
-| `GET /api/clients/:cliente` | idem + resumo de integridade |
-| `GET /api/clients/:cliente/events?from=&to=` | todos os eventos (colunar), para o Analytics |
-| `GET /api/clients/:cliente/events/page?page=&size=&q=&site=&order=` | página de registros com busca |
-| `GET /api/clients/:cliente/imports` | histórico de importações |
-| `POST /api/clients/:cliente/imports` | corpo = texto do log. Cabeçalhos: `X-File-Name`, `X-Site-Id`, `X-Create-Site: 1`. Conflitos respondem 409 com `code` (`other-client`, `unknown-panel`, `site-required`) |
-| `GET /api/clients/:cliente/integrity` | volumes, buracos na sequência e conflitos por site |
+### Testes
 
-## Categorias
+```bash
+npm test                 # parser, classificação, agregações, ingestão no banco e API
+npm run test:incremental # corta o log de exemplo em 10 partes (data/partes/) e alimenta um banco novo
+npm run validate         # confere o parser contra um log (padrão: o de exemplo) e, se existir, o CSV do etl.py
+npm run lint             # ESLint
+npm run build            # compila o dashboard em dist/
+```
 
-| Categoria | Critério |
-|---|---|
-| Alarme de incêndio | estado `FIRE ALARM` |
-| Falha de dispositivo | `NO ANSWER`, `BAD ANSWER`, `HEAD MISSING`, `WRONG DEVICE` |
-| Supervisão anormal | tipo `SUPERVISORY MONITOR` com estado `ABNORMAL` |
-| Falha de sistema | demais estados de trouble (rede, terra, energia, circuito aberto, desabilitação, sujeira…) e CRASH/SHUTDOWN do TSW |
-| Operacional | ON/OFF, acknowledge, reset, silenciar, pontos de utilidade e o pseudo-ponto agregado `SYSTEM PSEUDO STATUS` (oculto por padrão) |
+Cenários de ingestão testados com o log de exemplo (5.361 eventos); `test:incremental` também aceita um log real (`-- data/log.txt`):
+- 10 partes em ordem;
+- fora de ordem e repetidas;
+- downloads acumulados;
+- janelas sobrepostas;
+- cortes no meio de eventos;
+- log renumerado;
+- novo volume.
 
-## Formato do log
+`samples/exemplo-tsw.txt` é gerado por `npm run sample:gen` (determinístico: sempre o mesmo arquivo).
 
-Cada evento é um bloco de 2–5 linhas (descrição, data + nó, tipo + estado). O
-parser trata descrições quebradas em várias linhas, data sem nó, `NODE 0` sem
-parênteses, detalhes livres (operador/licença/áudio), a linha de crash do SO e
-cabeçalhos/`VOLUME:` repetidos no meio do arquivo. Data/hora são "relógio de
-parede" (o log não tem fuso), então não há conversão.
+### Contribuindo
+
+O fluxo de branches (`main`, `develop`, `feat/*`…), o padrão de commits e o
+checklist de pull request estão em **[CONTRIBUTING.md](CONTRIBUTING.md)**. Em resumo:
+
+```bash
+git switch develop && git pull
+git switch -c feat/minha-funcionalidade
+# ... commits no formato "feat(escopo): descrição"
+npm run lint && npm test && npm run build
+git push -u origin feat/minha-funcionalidade   # e abra o PR para a develop
+```
+
+## Licença
+
+[MIT](LICENSE)
