@@ -232,6 +232,8 @@ Opções: `--sem-logs` e `--sem-dispositivos` desmarcam as seções.
     - a maior rajada em 1 h;
     - quem "falha junto".
     Com vários dispositivos, eles aparecem lado a lado numa linha do tempo.
+  - **Filtro por tipo de dispositivo** (DF detector de fumaça, AM acionador manual, DT detector térmico…), a partir do tipo informado pelo TSW, e o quadro **Tipos de dispositivo mais problemáticos** (ocorrências por dispositivo instalado de cada tipo).
+  - **Excluir dispositivos da análise:** tira do recorte dispositivos ruidosos ou intermitentes e mostra todos os outros (filtro **Excluir**, ou "Excluir da análise" no painel do dispositivo e no ranking).
   - **Investigação de falhas** (aba).
     - Detecta episódios: cascata no laço (3+ dispositivos sem resposta em até 2 min), falha de placa, falha de terra e nó fora da rede.
     - Mostra quem deu sinal **antes** de cada episódio no mesmo nó (janela de 1 h a 72 h), com a linha do tempo do episódio.
@@ -306,7 +308,8 @@ parede" (o log não tem fuso), então não há conversão.
 | Tela | Endereço |
 |---|---|
 | Cards de clientes de cada área | `/analytics`, `/relatorios`, `/banco` |
-| Painel do cliente (filtros na URL: `?de=&hde=&ate=&hate=&dev=&cat=&no=&site=&estado=&q=&op=1&escala=`) | `/analytics/demo` |
+| Painel do cliente (filtros na URL: `?de=&hde=&ate=&hate=&dev=&excl=&tipo=&cat=&no=&site=&estado=&q=&op=1&escala=`) | `/analytics/demo` |
+| Só detectores de fumaça e acionadores, sem um dispositivo ruidoso | `/analytics/demo?tipo=DF,AM&excl=4:M1-12-0` |
 | Análise de um dispositivo num dia | `/analytics/demo?de=2026-03-26&ate=2026-03-26&dev=4:M1-12-0` |
 | Investigação de falhas (`?de=&ate=&tipo=&ant=24h&no=&ep=`) | `/analytics/demo/investigacao` |
 | Resumo mensal | `/relatorios/demo` |
@@ -349,6 +352,7 @@ src/
     classify.js    regra de negócio: estado/tipo -> categoria   ← edite aqui para mudar a classificação
     aggregate.js   filtros (com hora), KPIs, série temporal em escalas (semana → 1 min), mapa de calor, reincidência
     device.js      perfil de um dispositivo: calendário, intervalos, rajadas, quem falha junto
+    deviceType.js  tipo do TSW → sigla (DF, AM, DT…) e comparação entre tipos
     investigate.js episódios (cascata/placa/terra/nó) e precursores/suspeitos
     router.js      roteador mínimo (History API); filterParams.js filtros ⇄ URL
     api.js         cliente da API (com cache por cliente)

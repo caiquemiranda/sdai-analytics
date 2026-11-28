@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { EyeOff } from 'lucide-react'
 import { Card } from './ui/Card.jsx'
 import { CAT_UI } from './ui/categoryUi.js'
 import { CATEGORIES } from '../lib/classify.js'
@@ -8,7 +9,7 @@ const TABS = ['fire', 'device', 'supervisory', 'trouble']
 const PAGE = 10
 
 /** Ranking de reincidência: quais pontos mais geraram eventos em cada categoria. */
-export default function OffendersPanel({ offenders, onPickDevice }) {
+export default function OffendersPanel({ offenders, onPickDevice, onExcludeDevice }) {
   const [tab, setTab] = useState('fire')
   const [shown, setShown] = useState(PAGE)
   const rows = offenders[tab]
@@ -61,7 +62,8 @@ export default function OffendersPanel({ offenders, onPickDevice }) {
                   <th className="py-2 pr-3 font-medium">Estado</th>
                   <th className="w-44 py-2 pr-3 font-medium">Ocorrências</th>
                   <th className="py-2 pr-3 font-medium">Primeira</th>
-                  <th className="py-2 pr-5 font-medium">Última</th>
+                  <th className="py-2 pr-3 font-medium">Última</th>
+                  <th className="no-print w-10 py-2 pr-5"><span className="sr-only">Ações</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -99,7 +101,20 @@ export default function OffendersPanel({ offenders, onPickDevice }) {
                         </div>
                       </td>
                       <td className="tnum whitespace-nowrap py-2 pr-3 text-xs text-ink-2">{fmtDateTime(r.first)}</td>
-                      <td className="tnum whitespace-nowrap py-2 pr-5 text-xs text-ink-2">{fmtDateTime(r.last)}</td>
+                      <td className="tnum whitespace-nowrap py-2 pr-3 text-xs text-ink-2">{fmtDateTime(r.last)}</td>
+                      <td className="no-print py-2 pr-5">
+                        {r.dev && onExcludeDevice && (
+                          <button
+                            type="button"
+                            onClick={() => onExcludeDevice(r.dev)}
+                            aria-label={`Excluir ${r.dev} da análise`}
+                            title="Excluir da análise (ver todos os outros, menos este)"
+                            className="grid size-7 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink"
+                          >
+                            <EyeOff size={14} aria-hidden="true" />
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   )
                 })}

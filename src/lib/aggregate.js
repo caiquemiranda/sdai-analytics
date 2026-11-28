@@ -1,4 +1,5 @@
 import { CATEGORY_ORDER } from './classify.js'
+import { typeCode } from './deviceType.js'
 
 const MIN = 60000
 const HOUR = 60 * MIN
@@ -14,6 +15,8 @@ export const EMPTY_FILTERS = {
   tFrom: '', // HH:MM no dia "from" (vazio = 00:00)
   tTo: '', // HH:MM no dia "to" (vazio = 23:59)
   devs: [], // endereços de dispositivo (ex.: 4:M1-12-0); vazio = todos
+  excl: [], // dispositivos excluídos da análise (ruidosos/intermitentes): todos menos estes
+  types: [], // siglas de tipo de dispositivo (DF, AM, DT…); vazio = todos
   nodes: [], // vazio = todos; -1 = eventos sem nó
   sites: [], // vazio = todos os sites do cliente
   cats: [], // vazio = todas
@@ -44,6 +47,8 @@ export function filterEvents(events, f, range = null) {
   const { from, to } = range ?? rangeOf(f)
   const nodes = f.nodes.length ? new Set(f.nodes) : null
   const devs = f.devs?.length ? new Set(f.devs) : null
+  const excl = f.excl?.length ? new Set(f.excl) : null
+  const types = f.types?.length ? new Set(f.types) : null
   const sites = f.sites?.length ? new Set(f.sites) : null
   const cats = f.cats.length ? new Set(f.cats) : null
   const states = f.states.length ? new Set(f.states) : null
@@ -55,6 +60,8 @@ export function filterEvents(events, f, range = null) {
     if (cats && !cats.has(e.cat)) continue
     if (nodes && !nodes.has(nodeKey(e))) continue
     if (devs && !devs.has(e.dev)) continue
+    if (excl && excl.has(e.dev)) continue
+    if (types && !types.has(typeCode(e.type))) continue
     if (sites && !sites.has(e.site)) continue
     if (states && !states.has(e.state)) continue
     if (q && !(e.desc.toLowerCase().includes(q) || e.type.toLowerCase().includes(q) || e.state.toLowerCase().includes(q))) continue

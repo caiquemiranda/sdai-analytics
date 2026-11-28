@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Activity, CalendarDays, Cpu, Plus, Repeat, Timer, Users, X, Zap } from 'lucide-react'
+import { Activity, CalendarDays, Cpu, EyeOff, Plus, Repeat, Timer, Users, X, Zap } from 'lucide-react'
 import { CalendarHeatmap } from './charts/CalendarHeatmap.jsx'
 import { deviceProfile } from '../lib/device.js'
 import { fmtInt, fmtNode } from '../lib/format.js'
@@ -24,7 +24,7 @@ function Stat({ icon: Icon, label, value, hint }) {
  * Raio-x de um dispositivo (filtro "Dispositivo" com um item): todo o histórico
  * no calendário, como as ocorrências se espaçam e quem falha junto com ele.
  */
-export default function DevicePanel({ all, inRange, dev, selectedDay, onClear, onPickDay, onAddDevice }) {
+export default function DevicePanel({ all, inRange, dev, selectedDay, onClear, onExclude, onPickDay, onAddDevice }) {
   const p = useMemo(() => deviceProfile(all, inRange, dev), [all, inRange, dev])
   const short = p.intervals.slice(0, 2).reduce((a, b) => a + b.count, 0)
   const totalGaps = p.intervals.reduce((a, b) => a + b.count, 0)
@@ -62,6 +62,16 @@ export default function DevicePanel({ all, inRange, dev, selectedDay, onClear, o
           <span className="tint-device inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold" title="Mais da metade das ocorrências vêm a menos de 5 min da anterior">
             <Repeat size={13} aria-hidden="true" /> Comportamento intermitente
           </span>
+        )}
+        {onExclude && (
+          <button
+            type="button"
+            onClick={onExclude}
+            title="Mostra todos os outros dispositivos, menos este (útil para dispositivos ruidosos)"
+            className="no-print inline-flex h-8 items-center gap-1 rounded-md border border-line px-2 text-[13px] text-ink-2 hover:bg-surface-2 hover:text-ink"
+          >
+            <EyeOff size={14} aria-hidden="true" /> Excluir da análise
+          </button>
         )}
         <button type="button" onClick={onClear} className="no-print inline-flex h-8 items-center gap-1 rounded-md px-2 text-[13px] text-muted hover:bg-surface-2 hover:text-ink">
           <X size={14} aria-hidden="true" /> Sair da análise

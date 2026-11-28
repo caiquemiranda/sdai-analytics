@@ -5,6 +5,7 @@ import { EMPTY_FILTERS } from './aggregate.js'
  * Filtros do Analytics ⇄ query string, para que todo recorte seja um link
  * (favoritos, voltar/avançar, compartilhar com o colega exatamente o que se vê).
  *   ?de=2026-09-01&ate=2026-09-30&no=13,5&cat=fire&estado=BAD%20ANSWER&site=1&q=detector&op=1
+ *   ?tipo=DF,AM&excl=4:M1-12-0     (só detectores de fumaça e acionadores, sem o dispositivo ruidoso)
  *   ?de=2026-09-17&hde=07:30&ate=2026-09-17&hate=12:15&dev=4:M1-12-0     (janela no dia + dispositivo)
  */
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -22,6 +23,8 @@ export function filtersFromQuery(q) {
     tFrom: DAY_RE.test(de) && TIME_RE.test(q.get('hde') ?? '') ? q.get('hde') : '',
     tTo: DAY_RE.test(ate) && TIME_RE.test(q.get('hate') ?? '') ? q.get('hate') : '',
     devs: list(q.get('dev')),
+    excl: list(q.get('excl')),
+    types: list(q.get('tipo')),
     nodes: ints(q.get('no')),
     sites: ints(q.get('site')),
     cats: list(q.get('cat')).filter((c) => CATEGORY_ORDER.includes(c)),
@@ -38,6 +41,8 @@ export function filtersToQuery(f) {
     ate: f.to,
     hate: f.to ? f.tTo : '',
     dev: f.devs.join(','),
+    excl: (f.excl ?? []).join(','),
+    tipo: (f.types ?? []).join(','),
     no: f.nodes.join(','),
     site: f.sites.join(','),
     cat: f.cats.join(','),
