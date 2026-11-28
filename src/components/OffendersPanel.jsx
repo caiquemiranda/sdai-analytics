@@ -22,7 +22,12 @@ export default function OffendersPanel({ offenders, onPickDevice, onExcludeDevic
   }
 
   return (
-    <Card title="Reincidência por ponto" subtitle="Dispositivos e pontos que mais geraram eventos no recorte atual">
+    <Card
+      title="Reincidência por ponto"
+      subtitle="Dispositivos e pontos que mais geraram eventos no recorte atual"
+      exportSubtitle={`${CATEGORIES[tab].label} · ${Math.min(shown, rows.length)} pontos que mais geraram eventos`}
+      exportable
+    >
       <div role="tablist" aria-label="Categoria" className="no-print mt-3 flex gap-1 overflow-x-auto px-5">
         {TABS.map((t) => {
           const { Icon } = CAT_UI[t]

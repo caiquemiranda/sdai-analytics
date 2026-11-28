@@ -13,6 +13,7 @@ export default function ChartsSection({ summary, onPickNode, gran, onGranChange,
         className="xl:col-span-5"
         title="Eventos ao longo do tempo"
         subtitle={`Por ${series.gran.label.toLowerCase()} · clique numa barra para aproximar, arraste para selecionar um trecho`}
+        exportSubtitle={`Eventos relevantes por ${series.gran.label.toLowerCase()}, por categoria`}
         toolbar={<GranularityPicker series={series} wanted={gran} onChange={onGranChange} onZoomOut={onZoomOut} />}
         legend={<TimelineLegend series={series} />}
         chart={<TimelineChart series={series} onPickRange={onPickRange} />}
@@ -22,6 +23,7 @@ export default function ChartsSection({ summary, onPickNode, gran, onGranChange,
         className="xl:col-span-2"
         title="Eventos por nó"
         subtitle="Clique em uma barra para filtrar o nó"
+        exportSubtitle="Eventos relevantes por nó do painel, por categoria"
         legend={<TimelineLegend series={nodes} />}
         chart={<NodeChart nodes={nodes} onPickNode={onPickNode} />}
         table={<NodeTable nodes={nodes} onPickNode={onPickNode} />}
