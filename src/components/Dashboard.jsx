@@ -3,6 +3,8 @@ import FilterBar from './FilterBar.jsx'
 import KpiRow from './KpiRow.jsx'
 import OffendersPanel from './OffendersPanel.jsx'
 import EventTable from './EventTable.jsx'
+import DevicePanel from './DevicePanel.jsx'
+import DeviceCompare from './DeviceCompare.jsx'
 import { filterEvents, filtersForRange, previousRange, summarize } from '../lib/aggregate.js'
 
 const ChartsSection = lazy(() => import('./ChartsSection.jsx'))
@@ -51,6 +53,7 @@ export default function Dashboard({ events, bounds, filters, onFiltersChange, si
       document.getElementById('log')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
+  const pickDay = (day) => setFilters((f) => ({ ...f, from: day, to: day, tFrom: '', tTo: '' }), { gran: 'auto' })
   const pickRange = (fromTs, toTs) => setFilters((f) => ({ ...f, ...filtersForRange(fromTs, toTs) }), { gran: 'auto' })
 
   // Afastar: janela de horas → dia inteiro → mês → todo o período
@@ -65,9 +68,26 @@ export default function Dashboard({ events, bounds, filters, onFiltersChange, si
       { gran: 'auto' },
     )
 
+  const single = filters.devs.length === 1 ? filters.devs[0] : null
+
   return (
     <div id="dashboard-top" className="flex scroll-mt-20 flex-col gap-4">
       <FilterBar filters={filters} bounds={bounds} onChange={setFilters} matched={list.length} siteNames={siteNames} />
+
+      {single && (
+        <DevicePanel
+          all={events}
+          inRange={list}
+          dev={single}
+          selectedDay={filters.from && filters.from === filters.to ? filters.from : null}
+          onClear={() => setFilters((f) => ({ ...f, devs: [] }))}
+          onPickDay={pickDay}
+          onAddDevice={(d) => setFilters((f) => ({ ...f, devs: [...f.devs, d] }))}
+        />
+      )}
+      {filters.devs.length > 1 && (
+        <DeviceCompare list={list} devs={filters.devs} filters={filters} labels={labels} onRemove={(d) => setFilters((f) => ({ ...f, devs: f.devs.filter((x) => x !== d) }))} />
+      )}
 
       <KpiRow kpi={kpi} prev={prev} activeCats={filters.cats} onToggleCat={toggleCat} />
 
