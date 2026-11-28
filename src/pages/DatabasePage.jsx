@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { ArrowRight, CalendarRange, CircleCheck, Database, DatabaseBackup, History, MapPin, TriangleAlert, Upload } from 'lucide-react'
 import BackupDialog from '../components/BackupDialog.jsx'
 import UploadDialog from '../components/UploadDialog.jsx'
+import ClientLogo from '../components/ui/ClientLogo.jsx'
 import Link from '../components/ui/Link.jsx'
 import { CategoryBadge } from '../components/ui/category.jsx'
 import { EmptyState, ErrorState, PageHeader, PageSkeleton } from '../components/ui/states.jsx'
@@ -133,7 +134,7 @@ export default function DatabasePage({ slug }) {
   if (!hasData) {
     return page(
       <div className="flex flex-col gap-5">
-        <PageHeader title={`Banco de dados · ${c.name}`} subtitle="Nenhum log importado ainda." actions={backupButton} />
+        <PageHeader title={`Banco de dados · ${c.name}`} logo={<ClientLogo client={c} />} subtitle="Nenhum log importado ainda." actions={backupButton} />
         <EmptyState
           icon={Database}
           title={`Comece pelo primeiro log de ${c.name}`}
@@ -153,7 +154,7 @@ export default function DatabasePage({ slug }) {
   const last = c.lastImport
   return page(
     <div className="flex flex-col gap-5">
-      <PageHeader title={`Banco de dados · ${c.name}`} subtitle="Todos os registros dos logs importados, já estruturados. A análise acontece no Analytics." actions={actions} />
+      <PageHeader title={`Banco de dados · ${c.name}`} logo={<ClientLogo client={c} />} subtitle="Todos os registros dos logs importados, já estruturados. A análise acontece no Analytics." actions={actions} />
 
       <section aria-label="Resumo do banco" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat icon={Database} label="Registros armazenados">

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { ChartNoAxesColumn, Printer, Upload } from 'lucide-react'
 import Dashboard from '../components/Dashboard.jsx'
+import ClientLogo from '../components/ui/ClientLogo.jsx'
 import Link from '../components/ui/Link.jsx'
 import { EmptyState, ErrorState, PageHeader, PageSkeleton } from '../components/ui/states.jsx'
 import { btn } from '../components/ui/styles.js'
@@ -58,6 +59,7 @@ export default function AnalyticsPage({ slug }) {
   const header = (
     <PageHeader
       title={client?.name ?? 'Cliente'}
+      logo={client && <ClientLogo client={client} />}
       subtitle={<ClientSubtitle client={client} />}
       actions={
         events?.length > 0 && (

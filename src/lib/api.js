@@ -94,3 +94,15 @@ export async function restoreBackup({ slug, file, logs, devices }) {
   else eventsCache.clear()
   return report
 }
+
+// ── Cadastro de clientes ────────────────────────────────────────────────────
+
+const jsonInit = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+export const createClient = (data) => request('/api/clients', jsonInit('POST', data))
+export const updateClient = (slug, data) => request(`/api/clients/${enc(slug)}`, jsonInit('PUT', data))
+export const uploadLogo = (slug, file) => request(`/api/clients/${enc(slug)}/logo`, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file })
+export const removeLogo = (slug) => request(`/api/clients/${enc(slug)}/logo`, { method: 'DELETE' })
+
+/** URL da logo (ou null); a versão na URL renova o cache quando a logo muda. */
+export const logoUrl = (client) => (client?.logoVersion ? `/api/clients/${enc(client.slug)}/logo?v=${enc(client.logoVersion)}` : null)

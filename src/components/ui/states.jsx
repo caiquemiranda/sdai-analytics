@@ -53,12 +53,15 @@ export function ErrorState({ error, onRetry }) {
 }
 
 /** Cabeçalho de página: título, contexto e ações principais à direita. */
-export function PageHeader({ title, subtitle, actions }) {
+export function PageHeader({ title, subtitle, actions, logo }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
-        {subtitle && <div className="mt-1 text-[13px] text-muted">{subtitle}</div>}
+      <div className="flex min-w-0 items-center gap-3">
+        {logo}
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+          {subtitle && <div className="mt-1 text-[13px] text-muted">{subtitle}</div>}
+        </div>
       </div>
       {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

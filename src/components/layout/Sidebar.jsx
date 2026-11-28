@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
+import { Building2, ChevronRight, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import Link from '../ui/Link.jsx'
 import { SECTIONS } from '../../lib/sections.js'
 import { useClients } from '../../hooks/clients.js'
@@ -96,6 +96,19 @@ export default function Sidebar({ path, collapsed = false, onToggleCollapse, dra
           )
         })}
       </ul>
+
+      <div className={`border-t border-line p-2 ${narrow ? 'flex justify-center' : ''}`}>
+        <Link
+          to="/admin/clientes"
+          onClick={onClose}
+          title={narrow ? 'Clientes (administração)' : undefined}
+          aria-current={path === '/admin/clientes' ? 'page' : undefined}
+          className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] ${path === '/admin/clientes' ? 'bg-accent/10 font-semibold text-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'}`}
+        >
+          <Building2 size={18} aria-hidden="true" className={path === '/admin/clientes' ? 'text-accent' : 'text-muted'} />
+          {narrow ? <span className="sr-only">Clientes (administração)</span> : 'Clientes'}
+        </Link>
+      </div>
 
       {!drawer && (
         <div className={`border-t border-line p-2 ${narrow ? 'flex justify-center' : ''}`}>
