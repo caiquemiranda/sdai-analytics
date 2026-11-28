@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartNoAxesColumn, Printer, Upload } from 'lucide-react'
+import { ChartNoAxesColumn, FileText, Printer, Upload } from 'lucide-react'
 import Dashboard from '../components/Dashboard.jsx'
 import ClientLogo from '../components/ui/ClientLogo.jsx'
 import Link from '../components/ui/Link.jsx'
@@ -64,6 +64,9 @@ export default function AnalyticsPage({ slug }) {
       actions={
         events?.length > 0 && (
           <>
+            <Link to={`/relatorios/${slug}/gerar${qs(filtersToQuery(filters))}`} className={btn.secondary} title="Relatório em A4 com os blocos que você escolher, usando o recorte atual">
+              <FileText size={15} aria-hidden="true" /> Gerar relatório
+            </Link>
             <button type="button" onClick={() => window.print()} className={btn.secondary}>
               <Printer size={15} aria-hidden="true" /> Imprimir / PDF
             </button>

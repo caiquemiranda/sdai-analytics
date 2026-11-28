@@ -161,3 +161,35 @@ body {
   --t-trouble: #1c5cab;
   --t-info: #4b5260;
 }
+
+/* ── Relatório em folhas A4 ─────────────────────────────────────────────
+   210 × 297 mm com 12 mm de margem interna. A margem é da própria folha, não
+   do navegador: assim o navegador não imprime cabeçalho/rodapé (data, URL). */
+.report-pages { display: flex; flex-direction: column; align-items: center; gap: 24px; overflow-x: auto; padding-bottom: 8px; }
+.report-sheet {
+  width: 210mm;
+  height: 297mm;
+  flex: none;
+  padding: 12mm;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 8px 24px rgb(0 0 0 / .08);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.report-measure { position: absolute; left: -10000px; top: 0; visibility: hidden; pointer-events: none; font-size: 11px; }
+.report-measure .report-content { width: 186mm; }
+.report-measure .report-content > * { margin-bottom: 0; }
+.report-probe { position: absolute; width: 1px; height: 273mm; }
+
+@media print {
+  html.report-mode, html.report-mode body { background: #fff; }
+  html.report-mode main { padding: 0 !important; max-width: none !important; }
+  html.report-mode .report-measure { display: none; }
+  .report-pages { gap: 0; padding: 0; overflow: visible; }
+  .report-sheet { box-shadow: none; break-after: page; }
+  .report-sheet:last-child { break-after: auto; }
+}
