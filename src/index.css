@@ -137,3 +137,27 @@ body {
   .no-print { display: none !important; }
   .print-break { break-inside: avoid; }
 }
+
+/* Exportação de imagem (gráfico para relatório): sempre no tema claro, como no papel */
+.export-light {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --line: #e3e6eb;
+  --ink: #12151a;
+  --ink-2: #444b57;
+  --muted: #667085;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --c-fire: #e34948;
+  --c-supervisory: #4a3aa7;
+  --c-device: #eda100;
+  --c-trouble: #2a78d6;
+  --c-info: #8d939e;
+  --t-fire: #b42323;
+  --t-supervisory: #4a3aa7;
+  --t-device: #8a5a00;
+  --t-trouble: #1c5cab;
+  --t-info: #4b5260;
+}

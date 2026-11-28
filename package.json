@@ -27,6 +27,7 @@
     "db:restore": "node --disable-warning=ExperimentalWarning server/cli.js restore"
   },
   "dependencies": {
+    "html-to-image": "^1.11.11",
     "lucide-react": "^1.49.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
