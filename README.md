@@ -127,7 +127,14 @@ Exemplo (PowerShell): `$env:SDAI_DB = "C:\temp\teste.sqlite"; npm run app`
 
 ### Clientes
 
-A lista de clientes vem de `config/clients.json`, um arquivo local que **não vai para o git**.
+O jeito mais simples é o **painel de clientes**: menu lateral → **Clientes** (`/admin/clientes`).
+Ali dá para cadastrar um cliente novo e editar nome, **logo** (PNG, JPG, WEBP ou SVG, até 1 MB)
+e **contato** (nome, e-mail e telefone). A logo aparece nos cards, no topo das telas do cliente
+e nos relatórios. Tudo fica no banco e vai junto no [backup](#backup-e-restauração).
+
+> Ainda não há login: qualquer pessoa com acesso ao sistema pode editar o cadastro.
+
+Também dá para cadastrar os clientes por arquivo. A lista inicial vem de `config/clients.json`, um arquivo local que **não vai para o git**.
 Sem ele, o sistema usa `config/clients.example.json` (clientes de demonstração).
 Para cadastrar os clientes reais, copie o exemplo e edite:
 
@@ -139,7 +146,8 @@ Para cadastrar os clientes reais, copie o exemplo e edite:
 ```
 
 O `slug` aparece nos endereços (`/analytics/planta-x`). Clientes novos entram no
-banco na próxima vez que o servidor subir; os já existentes não são alterados.
+banco na próxima vez que o servidor subir; os já existentes não são alterados (o que foi
+editado no painel de clientes continua valendo).
 
 ### Dados locais (fora do git)
 
@@ -317,6 +325,7 @@ parede" (o log não tem fuso), então não há conversão.
 | Banco do cliente (`?upload=1` abre o envio de log; `?backup=baixar` ou `?backup=restaurar` abre o backup) | `/banco/demo` |
 | Backup do banco inteiro | `/banco?backup=baixar` |
 | Todos os registros (paginado no servidor) | `/banco/demo/eventos` |
+| Cadastro de clientes (`?editar=<cliente>` ou `?editar=novo` abre o formulário) | `/admin/clientes` |
 
 ### API
 
@@ -326,6 +335,9 @@ parede" (o log não tem fuso), então não há conversão.
 | `GET /api/clients/:cliente` | idem + resumo de integridade |
 | `GET /api/clients/:cliente/events?from=&to=` | todos os eventos (colunar), para o Analytics |
 | `GET /api/clients/:cliente/events/page?page=&size=&q=&site=&order=` | página de registros com busca |
+| `POST /api/clients` | cadastra cliente: `{ slug, name, contact: { name, email, phone } }` |
+| `PUT /api/clients/:cliente` | edita nome e contato |
+| `GET / PUT / DELETE /api/clients/:cliente/logo` | logo do cliente (PUT: corpo = imagem, `Content-Type` PNG/JPG/WEBP/SVG, até 1 MB) |
 | `GET /api/clients/:cliente/imports` | histórico de importações |
 | `POST /api/clients/:cliente/imports` | corpo = texto do log. Cabeçalhos: `X-File-Name`, `X-Site-Id`, `X-Create-Site: 1`. Conflitos respondem 409 com `code` (`other-client`, `unknown-panel`, `site-required`) |
 | `GET /api/clients/:cliente/integrity` | volumes, buracos na sequência e conflitos por site |
@@ -340,13 +352,14 @@ parede" (o log não tem fuso), então não há conversão.
 server/
   app.js           API HTTP (node:http, sem framework) + arquivos de dist/
   index.js         sobe o servidor
-  db.js            schema SQLite (clientes → sites → eventos), consultas, integridade
+  db.js            schema SQLite (clientes → sites → eventos), migrações, consultas, integridade
+  clients.js       cadastro de clientes (nome, contato, logo)
   ingest.js        importação incremental (dedup, completar, renumeração, volumes, site pelo cabeçalho)
   backup.js        backup e restauração (banco inteiro ou cliente; seções logs e dispositivos)
   cli.js           db:import / db:check / db:stats / db:demo / db:backup / db:restore
 src/
   App.jsx          layout (sidebar + topo) e rotas
-  pages/           ClientsGrid, AnalyticsPage, InvestigationPage, ReportsPage, DatabasePage, DbEventsPage
+  pages/           ClientsGrid, AnalyticsPage, InvestigationPage, ReportsPage, DatabasePage, DbEventsPage, AdminClientsPage
   components/      layout/ (Sidebar, Topbar), Dashboard e seus blocos, UploadDialog, ui/*
   lib/
     parser.js      .txt do TSW -> eventos  ← usado pelo front e pelo backend

@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path'
  * tipo/estado/detalhe ficam fora da chave para que um evento cortado no fim de um
  * arquivo possa ser completado quando o próximo log chegar.
  */
-const VERSION = 2
+const VERSION = 3
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS clients (
@@ -86,6 +86,22 @@ export function loadClientsConfig(dir = 'config') {
   return JSON.parse(readFileSync(file, 'utf8')).map((c) => [c.slug, c.name])
 }
 
+/**
+ * Migrações de colunas (CREATE TABLE IF NOT EXISTS não altera tabelas antigas).
+ * v3: cadastro do cliente (contato em JSON) e logo.
+ */
+const CLIENT_COLUMNS = [
+  ['info', "TEXT NOT NULL DEFAULT '{}'"], // { contact: { name, email, phone } }
+  ['logo', 'BLOB'],
+  ['logo_type', 'TEXT'],
+  ['updated_at', 'TEXT'],
+]
+
+function migrate(db) {
+  const have = new Set(db.prepare('PRAGMA table_info(clients)').all().map((c) => c.name))
+  for (const [name, def] of CLIENT_COLUMNS) if (!have.has(name)) db.exec(`ALTER TABLE clients ADD COLUMN ${name} ${def}`)
+}
+
 function seedClients(db, clients) {
   const insert = db.prepare('INSERT INTO clients (slug, name, sort) VALUES (?, ?, ?) ON CONFLICT(slug) DO NOTHING')
   clients.forEach(([slug, name], i) => insert.run(slug, name, i))
@@ -102,6 +118,7 @@ export function openDb(path = process.env.SDAI_DB || 'db/sdai.sqlite', { clients
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;')
   transaction(db, () => {
     db.exec(SCHEMA)
+    migrate(db)
     seedClients(db, clients)
     db.exec(`PRAGMA user_version = ${VERSION}`)
   })
@@ -129,6 +146,22 @@ export const listSites = (db, clientId) =>
     .prepare('SELECT id, name, source, created_at AS createdAt, (SELECT COUNT(*) FROM events WHERE site_id = sites.id) AS events FROM sites WHERE client_id = ? ORDER BY id')
     .all(clientId)
 
+/** Dados de cadastro do cliente (sem a imagem da logo). */
+export function clientProfile(c) {
+  let info = {}
+  try {
+    info = JSON.parse(c.info || '{}')
+  } catch {
+    /* cadastro corrompido: trata como vazio */
+  }
+  const contact = info.contact ?? {}
+  return {
+    contact: { name: contact.name ?? '', email: contact.email ?? '', phone: contact.phone ?? '' },
+    // muda quando a logo muda: a interface usa como parâmetro da URL da imagem (cache)
+    logoVersion: c.logo_type ? c.updated_at ?? '1' : null,
+  }
+}
+
 function clientSummary(db, c) {
   const s = db
     .prepare('SELECT COUNT(*) AS events, MIN(ts) AS firstTs, MAX(ts) AS lastTs FROM events e JOIN sites s ON s.id = e.site_id WHERE s.client_id = ?')
@@ -136,7 +169,7 @@ function clientSummary(db, c) {
   const last = db
     .prepare('SELECT i.* FROM imports i JOIN sites s ON s.id = i.site_id WHERE s.client_id = ? ORDER BY i.id DESC LIMIT 1')
     .get(c.id)
-  return { slug: c.slug, name: c.name, sites: listSites(db, c.id), ...s, lastImport: last ? importRow(last) : null }
+  return { slug: c.slug, name: c.name, ...clientProfile(c), sites: listSites(db, c.id), ...s, lastImport: last ? importRow(last) : null }
 }
 
 export function listClients(db) {

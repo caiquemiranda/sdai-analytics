@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, FileBarChart, Upload } from 'lucide-react'
+import ClientLogo from '../components/ui/ClientLogo.jsx'
 import Link from '../components/ui/Link.jsx'
 import { CAT_UI } from '../components/ui/categoryUi.js'
 import { EmptyState, ErrorState, PageHeader, PageSkeleton } from '../components/ui/states.jsx'
@@ -57,7 +58,7 @@ export default function ReportsPage({ slug }) {
   if (error) return <ErrorState error={error} onRetry={reload} />
   if (loading || !client) return <PageSkeleton label="Carregando relatórios" />
 
-  const header = <PageHeader title={`Relatórios · ${client.name}`} subtitle={<ClientSubtitle client={client} />} />
+  const header = <PageHeader title={`Relatórios · ${client.name}`} logo={<ClientLogo client={client} />} subtitle={<ClientSubtitle client={client} />} />
   if (!rows.length) {
     return (
       <div className="flex flex-col gap-5">

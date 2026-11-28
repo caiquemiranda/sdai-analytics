@@ -11,6 +11,7 @@ import ReportsPage from './pages/ReportsPage.jsx'
 import DatabasePage from './pages/DatabasePage.jsx'
 import DbEventsPage from './pages/DbEventsPage.jsx'
 import InvestigationPage from './pages/InvestigationPage.jsx'
+import AdminClientsPage from './pages/AdminClientsPage.jsx'
 import { ClientsContext } from './hooks/clients.js'
 import { useAsync } from './hooks/useAsync.js'
 import { useTheme } from './hooks/useTheme.js'
@@ -31,6 +32,9 @@ function resolve(path, clients) {
   const name = (slug) => clients.find((c) => c.slug === slug)?.name ?? slug
   const section = (key) => sectionByKey[key]
   let m
+  if (path === '/admin/clientes') {
+    return { key: path, page: <AdminClientsPage />, crumbs: [{ label: 'Administração' }, { label: 'Clientes' }] }
+  }
   if ((m = matchPath('/:section', path)) && section(m.section)) {
     const s = section(m.section)
     return { key: path, page: <ClientsGrid section={s} />, crumbs: [{ label: s.label }] }

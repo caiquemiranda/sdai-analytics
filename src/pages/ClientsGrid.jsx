@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { ArrowRight, Clock, DatabaseBackup, Inbox, MapPin } from 'lucide-react'
 import BackupDialog from '../components/BackupDialog.jsx'
+import ClientLogo from '../components/ui/ClientLogo.jsx'
 import Link from '../components/ui/Link.jsx'
 import { btn } from '../components/ui/styles.js'
 import { ErrorState, PageHeader, Skeleton } from '../components/ui/states.jsx'
@@ -9,12 +10,6 @@ import { daysSince, fmtAgo, fmtDate, fmtInt } from '../lib/format.js'
 import { navigate, useLocation } from '../lib/router.js'
 
 const STALE_DAYS = 35 // sem log novo há mais de ~1 mês: o dado já não representa o mês corrente
-
-// "Planta Demo" → PD; nome de uma palavra usa 2 letras (Alfa → AL, Atlas → AT), para não repetir
-const initials = (name) => {
-  const words = name.split(/\s+/)
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase()
-}
 
 function ClientCard({ client: c, section }) {
   const hasData = c.events > 0
@@ -27,9 +22,7 @@ function ClientCard({ client: c, section }) {
       className="group flex flex-col rounded-xl border border-line bg-surface p-4 transition-shadow hover:border-accent/50 hover:shadow-md focus-visible:shadow-md"
     >
       <div className="flex items-start gap-3">
-        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 text-[15px] font-bold tracking-tight text-accent">
-          {initials(c.name)}
-        </span>
+        <ClientLogo client={c} />
         <div className="min-w-0">
           <h2 className="truncate text-[15px] font-semibold">{c.name}</h2>
           <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted">
