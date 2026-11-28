@@ -16,12 +16,14 @@ import AdminClientsPage from './pages/AdminClientsPage.jsx'
 // relatório impresso: carregado sob demanda (usa os gráficos)
 const ReportBuilderPage = lazy(() => import('./pages/ReportBuilderPage.jsx'))
 const DeviceReportPage = lazy(() => import('./pages/DeviceReportPage.jsx'))
+const MonthSummaryPage = lazy(() => import('./pages/MonthSummaryPage.jsx'))
 import { ClientsContext } from './hooks/clients.js'
 import { useAsync } from './hooks/useAsync.js'
 import { useTheme } from './hooks/useTheme.js'
 import { fetchClients } from './lib/api.js'
 import { matchPath, navigate, useLocation } from './lib/router.js'
 import { sectionByKey } from './lib/sections.js'
+import { fmtMonth } from './lib/format.js'
 
 const readCollapsed = () => {
   try {
@@ -55,6 +57,13 @@ function resolve(path, clients) {
       key: path,
       page: <ReportBuilderPage slug={m.slug} />,
       crumbs: [{ label: 'Relatórios', to: '/relatorios' }, { label: name(m.slug), to: `/relatorios/${m.slug}` }, { label: 'Gerar relatório' }],
+    }
+  }
+  if ((m = matchPath('/relatorios/:slug/mes/:ym', path))) {
+    return {
+      key: path,
+      page: <MonthSummaryPage slug={m.slug} ym={m.ym} />,
+      crumbs: [{ label: 'Relatórios', to: '/relatorios' }, { label: name(m.slug), to: `/relatorios/${m.slug}` }, { label: /^\d{4}-\d{2}$/.test(m.ym) ? fmtMonth(m.ym) : m.ym }],
     }
   }
   if ((m = matchPath('/relatorios/:slug/dispositivo', path))) {

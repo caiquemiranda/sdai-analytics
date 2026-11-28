@@ -80,7 +80,7 @@ export default function ReportsPage({ slug }) {
           <div>
             <h2 className="text-sm font-semibold">Resumo mensal</h2>
             <p className="mt-0.5 text-xs text-muted">
-              Eventos relevantes por mês (operacionais excluídos). Variação contra o mês anterior. Meses <em>parciais</em> não cobrem o mês inteiro e não devem ser comparados.
+              Eventos relevantes por mês (operacionais excluídos). Variação contra o mês anterior. Clique no mês para ver o resumo. Meses <em>parciais</em> não cobrem o mês inteiro e não devem ser comparados.
             </p>
           </div>
         </header>
@@ -107,7 +107,9 @@ export default function ReportsPage({ slug }) {
               {rows.map((r) => (
                 <tr key={r.ym} className="hover:bg-surface-2">
                   <th scope="row" className="whitespace-nowrap py-2.5 pl-5 pr-3 font-medium">
-                    {fmtMonth(r.ym)}
+                    <Link to={`/relatorios/${slug}/mes/${r.ym}`} className="hover:text-accent hover:underline" title="Resumo do mês">
+                      {fmtMonth(r.ym)}
+                    </Link>
                     {r.partial && <span className="ml-2 rounded bg-surface-2 px-1.5 py-px text-[11px] font-normal text-muted">parcial</span>}
                   </th>
                   {CATS.map((c) => (
