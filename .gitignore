@@ -1,0 +1,33 @@
+# Dependências e build
+node_modules
+dist
+dist-ssr
+*.local
+
+# Logs de ferramentas
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Dados de clientes: nunca versionar
+db/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+data/*
+!data/etl.py
+config/clients.json
+
+# Editores e sistema
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
