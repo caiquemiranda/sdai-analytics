@@ -6,6 +6,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "app": "node scripts/start.mjs",
+    "app:prod": "node scripts/start.mjs --prod",
     "dev": "vite",
     "server": "node --disable-warning=ExperimentalWarning --watch-path=server --watch-path=src/lib server/index.js",
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
