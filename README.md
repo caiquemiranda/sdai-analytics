@@ -233,6 +233,7 @@ Opções: `--sem-logs` e `--sem-dispositivos` desmarcam as seções.
     - quem "falha junto".
     Com vários dispositivos, eles aparecem lado a lado numa linha do tempo.
   - **Filtro por tipo de dispositivo** (DF detector de fumaça, AM acionador manual, DT detector térmico…), a partir do tipo informado pelo TSW, e o quadro **Tipos de dispositivo mais problemáticos** (ocorrências por dispositivo instalado de cada tipo).
+  - **Baixar gráfico como imagem:** o botão **Imagem** de cada gráfico e quadro gera um PNG (tema claro, alta resolução) com título e legenda (cliente, período, filtros e data), pronto para colar no relatório.
   - **Excluir dispositivos da análise:** tira do recorte dispositivos ruidosos ou intermitentes e mostra todos os outros (filtro **Excluir**, ou "Excluir da análise" no painel do dispositivo e no ranking).
   - **Investigação de falhas** (aba).
     - Detecta episódios: cascata no laço (3+ dispositivos sem resposta em até 2 min), falha de placa, falha de terra e nó fora da rede.
@@ -353,6 +354,8 @@ src/
     aggregate.js   filtros (com hora), KPIs, série temporal em escalas (semana → 1 min), mapa de calor, reincidência
     device.js      perfil de um dispositivo: calendário, intervalos, rajadas, quem falha junto
     deviceType.js  tipo do TSW → sigla (DF, AM, DT…) e comparação entre tipos
+    filterText.js  recorte dos filtros por extenso (legendas e relatórios)
+    exportImage.js card → PNG com título e legenda
     investigate.js episódios (cascata/placa/terra/nó) e precursores/suspeitos
     router.js      roteador mínimo (History API); filterParams.js filtros ⇄ URL
     api.js         cliente da API (com cache por cliente)

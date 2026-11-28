@@ -184,6 +184,7 @@ quem já falhava de forma intermitente **antes** da queda.
 | Achar o causador de quedas | Aba **Investigação de falhas** → ranking de suspeitos |
 | Reconstruir um atendimento | Desligue **Ocultar operacional** e filtre o dia/horário |
 | Enviar a análise a alguém | Copie o endereço do navegador (ele guarda todos os filtros) |
+| Um gráfico para o relatório | Botão **Imagem** no canto do gráfico: baixa um PNG com título e legenda (cliente, período e filtros aplicados) |
 | Dados brutos | **Exportar CSV** no Log de eventos, ou *Banco de dados → Ver todos os registros* (clique numa linha para ver o bloco original do TSW) |
 | Desfazer um zoom | **Afastar**, ou o botão voltar do navegador |
 
