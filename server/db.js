@@ -77,9 +77,11 @@ CREATE INDEX IF NOT EXISTS events_site_vol_seq ON events(site_id, vol, seq);
  * Clientes cadastrados: config/clients.json (local, fora do git, com os clientes
  * reais) ou, se não existir, config/clients.example.json (clientes de demonstração).
  * Formato: [{ "slug": "demo", "name": "Planta Demo" }, ...]
+ * A variável SDAI_CLIENTS troca o arquivo.
  */
 export function loadClientsConfig(dir = 'config') {
-  const file = ['clients.json', 'clients.example.json'].map((f) => join(dir, f)).find((f) => existsSync(f))
+  // SDAI_CLIENTS aponta outro arquivo (ex.: o modo demonstração usa só os clientes de exemplo)
+  const file = process.env.SDAI_CLIENTS || ['clients.json', 'clients.example.json'].map((f) => join(dir, f)).find((f) => existsSync(f))
   if (!file) return []
   return JSON.parse(readFileSync(file, 'utf8')).map((c) => [c.slug, c.name])
 }

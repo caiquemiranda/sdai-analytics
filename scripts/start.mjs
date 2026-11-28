@@ -4,6 +4,8 @@
 //   npm run app -- --prod     compila o dashboard e serve tudo pelo backend (um processo só)
 //   npm run app -- --no-open  não abre o navegador
 //   npm run app -- --check    sobe tudo, confere que responde e encerra (teste rápido)
+//   npm run demo              modo demonstração: banco separado (db/demo.sqlite) com o log de
+//                             exemplo, só os clientes de exemplo e porta própria (3002)
 //
 // No Windows também dá para dar dois cliques em iniciar.cmd.
 // Ctrl+C encerra tudo, inclusive os processos filhos (sem deixar servidor órfão
@@ -19,6 +21,13 @@ const args = new Set(process.argv.slice(2))
 const PROD = args.has('--prod')
 const CHECK = args.has('--check')
 const OPEN = !args.has('--no-open') && !CHECK
+const DEMO = args.has('--demo')
+// a demonstração roda em outra porta e outro banco: nunca reaproveita nem mexe no backend real
+if (DEMO) {
+  process.env.SDAI_DB = 'db/demo.sqlite'
+  process.env.SDAI_CLIENTS = 'config/clients.example.json'
+  process.env.PORT ||= '3002'
+}
 const API_PORT = Number(process.env.PORT || 3001)
 const API = `http://127.0.0.1:${API_PORT}`
 const NODE_FLAGS = ['--disable-warning=ExperimentalWarning']
@@ -142,6 +151,15 @@ async function startBackend({ watch }) {
   say(`Backend pronto: ${h.events} eventos no banco.`)
 }
 
+// ── Dados de demonstração ───────────────────────────────────────────────────
+
+/** Carrega o log de exemplo no banco da demonstração (só o que falta: rodar de novo não duplica). */
+function seedDemo() {
+  say('Modo demonstração: banco db/demo.sqlite com o log de exemplo (Planta Demo). O banco real não é usado.')
+  const r = spawnSync(process.execPath, [...NODE_FLAGS, 'server/cli.js', 'demo'], { cwd: ROOT, stdio: 'inherit', env: process.env })
+  if (r.status !== 0) fail('Não foi possível carregar o log de exemplo.')
+}
+
 // ── Modos ───────────────────────────────────────────────────────────────────
 
 async function dev() {
@@ -167,8 +185,9 @@ async function prod() {
   return API
 }
 
+if (DEMO) seedDemo()
 const url = await (PROD ? prod() : dev())
-const page = `${url}/analytics`
+const page = `${url}/analytics${DEMO ? '/demo' : ''}`
 console.log()
 say(paint('1', `SDAI no ar: ${page}`))
 say(PROD ? 'Modo produção (dashboard compilado servido pelo backend).' : 'Modo desenvolvimento: as telas recarregam ao salvar os arquivos.')
