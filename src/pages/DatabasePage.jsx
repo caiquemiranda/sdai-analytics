@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
-import { ArrowRight, CalendarRange, CircleCheck, Database, History, MapPin, TriangleAlert, Upload } from 'lucide-react'
+import { ArrowRight, CalendarRange, CircleCheck, Database, DatabaseBackup, History, MapPin, TriangleAlert, Upload } from 'lucide-react'
+import BackupDialog from '../components/BackupDialog.jsx'
 import UploadDialog from '../components/UploadDialog.jsx'
 import Link from '../components/ui/Link.jsx'
 import { CategoryBadge } from '../components/ui/category.jsx'
@@ -77,9 +78,12 @@ export default function DatabasePage({ slug }) {
   const imports = useAsync(() => fetchImports(slug), [slug])
   const preview = useAsync(() => fetchEventsPage(slug, { size: PREVIEW }), [slug])
   const uploading = query.get('upload') === '1'
+  const backup = query.get('backup') // baixar | restaurar
 
   const openUpload = () => navigate(`${path}?upload=1`)
   const closeUpload = useCallback(() => navigate(path, { replace: true }), [path])
+  const openBackup = () => navigate(`${path}?backup=baixar`)
+  const backupMode = useCallback((m) => navigate(`${path}?backup=${m}`, { replace: true }), [path])
   const onImported = () => {
     detail.reload()
     imports.reload()
@@ -92,7 +96,17 @@ export default function DatabasePage({ slug }) {
   const c = detail.data
   const hasData = c.events > 0
 
-  const dialog = uploading && <UploadDialog client={c} onClose={closeUpload} onImported={onImported} />
+  const dialog = (
+    <>
+      {uploading && <UploadDialog client={c} onClose={closeUpload} onImported={onImported} />}
+      {backup && <BackupDialog client={c} mode={backup} onModeChange={backupMode} onClose={closeUpload} onRestored={onImported} />}
+    </>
+  )
+  const backupButton = (
+    <button type="button" onClick={openBackup} className={btn.secondary}>
+      <DatabaseBackup size={15} aria-hidden="true" /> Backup
+    </button>
+  )
   const actions = (
     <>
       <button type="button" onClick={openUpload} className={btn.primary}>
@@ -103,6 +117,7 @@ export default function DatabasePage({ slug }) {
           Ver todos os registros
         </Link>
       )}
+      {backupButton}
     </>
   )
 
@@ -118,7 +133,7 @@ export default function DatabasePage({ slug }) {
   if (!hasData) {
     return page(
       <div className="flex flex-col gap-5">
-        <PageHeader title={`Banco de dados · ${c.name}`} subtitle="Nenhum log importado ainda." />
+        <PageHeader title={`Banco de dados · ${c.name}`} subtitle="Nenhum log importado ainda." actions={backupButton} />
         <EmptyState
           icon={Database}
           title={`Comece pelo primeiro log de ${c.name}`}

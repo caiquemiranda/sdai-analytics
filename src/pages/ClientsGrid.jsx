@@ -1,8 +1,12 @@
-import { ArrowRight, Clock, Inbox, MapPin } from 'lucide-react'
+import { useCallback } from 'react'
+import { ArrowRight, Clock, DatabaseBackup, Inbox, MapPin } from 'lucide-react'
+import BackupDialog from '../components/BackupDialog.jsx'
 import Link from '../components/ui/Link.jsx'
+import { btn } from '../components/ui/styles.js'
 import { ErrorState, PageHeader, Skeleton } from '../components/ui/states.jsx'
 import { useClients } from '../hooks/clients.js'
 import { daysSince, fmtAgo, fmtDate, fmtInt } from '../lib/format.js'
+import { navigate, useLocation } from '../lib/router.js'
 
 const STALE_DAYS = 35 // sem log novo há mais de ~1 mês: o dado já não representa o mês corrente
 
@@ -67,9 +71,22 @@ function ClientCard({ client: c, section }) {
 /** Primeiro nível de cada área: um card por cliente. */
 export default function ClientsGrid({ section }) {
   const { clients, loading, error, reload } = useClients()
+  const { path, query } = useLocation()
+  // backup do banco inteiro: só na área Banco de dados (?backup=baixar|restaurar)
+  const backup = section.key === 'banco' ? query.get('backup') : null
+  const closeBackup = useCallback(() => navigate(path, { replace: true }), [path])
+  const backupMode = useCallback((m) => navigate(`${path}?backup=${m}`, { replace: true }), [path])
+  const actions =
+    section.key === 'banco' ? (
+      <button type="button" onClick={() => navigate(`${path}?backup=baixar`)} className={btn.secondary}>
+        <DatabaseBackup size={15} aria-hidden="true" /> Backup do banco
+      </button>
+    ) : null
+
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={section.label} subtitle={section.intro} />
+      <PageHeader title={section.label} subtitle={section.intro} actions={actions} />
+      {backup && <BackupDialog mode={backup} onModeChange={backupMode} onClose={closeBackup} onRestored={reload} />}
       {error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : (
