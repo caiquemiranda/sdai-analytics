@@ -38,6 +38,16 @@ function maxInWindow(times, win) {
 }
 
 /**
+ * Comportamento intermitente: mais da metade das ocorrências vem a menos de 5 min
+ * da anterior (com pelo menos 5 intervalos para a conclusão valer).
+ */
+export function isIntermittent(profile) {
+  const total = profile.intervals.reduce((a, b) => a + b.count, 0)
+  const short = profile.intervals.slice(0, 2).reduce((a, b) => a + b.count, 0)
+  return total >= 5 && short / total >= 0.5
+}
+
+/**
  * Perfil de um dispositivo.
  * @param {object[]} all      todos os eventos do cliente (já enriquecidos)
  * @param {object[]} inRange  eventos do dispositivo no recorte atual do dashboard
