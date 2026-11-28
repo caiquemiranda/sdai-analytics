@@ -48,12 +48,10 @@ function readRaw(req, limit = MAX_UPLOAD) {
     let size = 0
     req.on('data', (c) => {
       size += c.length
-      if (size > limit) {
-        fail(new HttpError(413, `Arquivo maior que ${Math.round(limit / 1024 / 1024)} MB`))
-        req.destroy()
-      } else chunks.push(c)
+      // acima do limite: para de guardar, mas lê até o fim para poder responder 413
+      if (size <= limit) chunks.push(c)
     })
-    req.on('end', () => ok(Buffer.concat(chunks)))
+    req.on('end', () => (size > limit ? fail(new HttpError(413, `Arquivo maior que ${Math.round(limit / 1024 / 1024)} MB`)) : ok(Buffer.concat(chunks))))
     req.on('error', fail)
   })
 }
