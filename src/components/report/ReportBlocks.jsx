@@ -112,12 +112,12 @@ function CatLegend({ cats }) {
 const axis = { fontSize: 9, fill: '#667085' }
 
 /** Linha do tempo com largura fixa da folha: barras empilhadas por categoria. */
-export function TimelineBlock({ series }) {
+export function TimelineBlock({ series, title = 'Eventos ao longo do tempo' }) {
   const cats = activeCats(series)
   const span = series.length ? series.at(-1).key + series.gran.size - series[0].key : 0
   return (
     <div>
-      <BlockTitle hint={`por ${series.gran.label.toLowerCase()}`}>Eventos ao longo do tempo</BlockTitle>
+      <BlockTitle hint={`por ${series.gran.label.toLowerCase()}`}>{title}</BlockTitle>
       <CatLegend cats={cats} />
       <BarChart width={CONTENT_PX} height={170} data={series} margin={{ top: 6, right: 4, bottom: 0, left: -18 }} barCategoryGap="12%">
         <CartesianGrid vertical={false} stroke="#e3e6eb" />

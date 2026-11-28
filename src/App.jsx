@@ -15,6 +15,7 @@ import AdminClientsPage from './pages/AdminClientsPage.jsx'
 
 // relatório impresso: carregado sob demanda (usa os gráficos)
 const ReportBuilderPage = lazy(() => import('./pages/ReportBuilderPage.jsx'))
+const DeviceReportPage = lazy(() => import('./pages/DeviceReportPage.jsx'))
 import { ClientsContext } from './hooks/clients.js'
 import { useAsync } from './hooks/useAsync.js'
 import { useTheme } from './hooks/useTheme.js'
@@ -54,6 +55,13 @@ function resolve(path, clients) {
       key: path,
       page: <ReportBuilderPage slug={m.slug} />,
       crumbs: [{ label: 'Relatórios', to: '/relatorios' }, { label: name(m.slug), to: `/relatorios/${m.slug}` }, { label: 'Gerar relatório' }],
+    }
+  }
+  if ((m = matchPath('/relatorios/:slug/dispositivo', path))) {
+    return {
+      key: path,
+      page: <DeviceReportPage slug={m.slug} />,
+      crumbs: [{ label: 'Relatórios', to: '/relatorios' }, { label: name(m.slug), to: `/relatorios/${m.slug}` }, { label: 'Relatório do dispositivo' }],
     }
   }
   if ((m = matchPath('/banco/:slug/eventos', path))) {
