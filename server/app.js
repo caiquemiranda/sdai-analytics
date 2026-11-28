@@ -4,6 +4,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { clientDetail, getClient, integrity, listClients, listEvents, listEventsPage, listImports, stats } from './db.js'
 import { IngestError, ingestLog } from './ingest.js'
+import { ClientError, MAX_LOGO, clearLogo, createClient, getLogo, setLogo, updateClient } from './clients.js'
 import { BackupError, backupFileName, backupSummary, createBackup, decodeBackup, encodeBackup, restoreBackup } from './backup.js'
 
 const MAX_UPLOAD = 100 * 1024 * 1024
@@ -15,6 +16,8 @@ const REPLY = Symbol('reply')
 const reply = (status, body) => ({ [REPLY]: true, status, body })
 /** Resposta com arquivo para baixar (corpo binário). */
 const attachment = (name, data, type) => ({ [REPLY]: true, status: 200, file: { name, data, type } })
+/** Imagem servida inline (logo do cliente). */
+const image = (data, type) => ({ [REPLY]: true, status: 200, image: { data, type } })
 
 class HttpError extends Error {
   constructor(status, message, extra = {}) {
@@ -66,6 +69,37 @@ function sendFile(res, { name, data, type }) {
     'Cache-Control': 'no-store',
   })
   res.end(data)
+}
+
+function sendImage(res, { data, type }) {
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': data.length,
+    'Cache-Control': 'no-cache',
+    // logo enviada pelo usuário: nunca executa nada, mesmo se aberta direto no navegador
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
+    'X-Content-Type-Options': 'nosniff',
+  })
+  res.end(data)
+}
+
+async function readJson(req) {
+  const text = (await readRaw(req, 64 * 1024)).toString('utf8')
+  try {
+    return JSON.parse(text || '{}')
+  } catch {
+    throw new HttpError(400, 'Corpo da requisição não é um JSON válido')
+  }
+}
+
+/** Erros de cadastro de cliente viram respostas HTTP com código para a interface. */
+function clientCall(fn) {
+  try {
+    return fn()
+  } catch (err) {
+    if (err instanceof ClientError) throw new HttpError(err.status, err.message, { code: err.code })
+    throw err
+  }
 }
 
 /** Seções do backup na query string: ?logs=1&devices=0 (padrão: as duas). */
@@ -126,6 +160,50 @@ export function createApp({ db, dist = resolve('dist'), log = console.log }) {
     ['POST', '/api/clients/:slug/backup', ({ req, p, q }) => restore(client(p.slug).slug, req, q)],
     ['GET', '/api/clients', () => listClients(db)],
     ['GET', '/api/clients/:slug', ({ p }) => clientDetail(db, client(p.slug))],
+    [
+      'POST',
+      '/api/clients',
+      async ({ req }) => {
+        const body = await readJson(req)
+        const c = clientCall(() => createClient(db, body))
+        log(`[clientes] cadastrado: ${c.name} (${c.slug})`)
+        return reply(201, clientDetail(db, c))
+      },
+    ],
+    [
+      'PUT',
+      '/api/clients/:slug',
+      async ({ req, p }) => {
+        const body = await readJson(req)
+        return clientDetail(db, clientCall(() => updateClient(db, p.slug, body)))
+      },
+    ],
+    [
+      'GET',
+      '/api/clients/:slug/logo',
+      ({ p }) => {
+        const logo = clientCall(() => getLogo(db, p.slug))
+        if (!logo) throw new HttpError(404, 'Cliente sem logo')
+        return image(logo.data, logo.type)
+      },
+    ],
+    [
+      'PUT',
+      '/api/clients/:slug/logo',
+      async ({ req, p }) => {
+        const buf = await readRaw(req, MAX_LOGO + 1)
+        clientCall(() => setLogo(db, p.slug, req.headers['content-type'], buf))
+        return clientDetail(db, client(p.slug))
+      },
+    ],
+    [
+      'DELETE',
+      '/api/clients/:slug/logo',
+      ({ p }) => {
+        clientCall(() => clearLogo(db, p.slug))
+        return clientDetail(db, client(p.slug))
+      },
+    ],
     ['GET', '/api/clients/:slug/imports', ({ p }) => listImports(db, client(p.slug).id)],
     ['GET', '/api/clients/:slug/integrity', ({ p }) => integrity(db, client(p.slug).id)],
     [
@@ -188,6 +266,7 @@ export function createApp({ db, dist = resolve('dist'), log = console.log }) {
         const p = Object.fromEntries(Object.entries(m.groups ?? {}).map(([k, v]) => [k, safeDecode(v)]))
         const out = await r.handler({ req, p, q: url.searchParams })
         if (out?.[REPLY] && out.file) return sendFile(res, out.file)
+        if (out?.[REPLY] && out.image) return sendImage(res, out.image)
         return out?.[REPLY] ? send(req, res, out.status, out.body) : send(req, res, 200, out)
       }
       if (url.pathname.startsWith('/api/')) throw new HttpError(404, 'Rota não encontrada')

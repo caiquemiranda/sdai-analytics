@@ -12,6 +12,9 @@ import { getClient, transaction } from './db.js'
  *    cadastro ainda não está disponível no sistema, então ela vai vazia e é
  *    ignorada na restauração.
  *
+ * O cadastro do cliente (contato e logo) vai junto. Na restauração ele só
+ * preenche o que estiver vazio no banco: um cadastro já feito não é trocado.
+ *
  * Restaurar nunca apaga nem sobrescreve nada: junta o backup com o que já está
  * no banco, com a mesma identidade de evento da importação de logs (site + uid).
  * Eventos que estavam cortados no banco são completados pelo backup.
@@ -53,7 +56,8 @@ export function createBackup(db, { client: slug, now = new Date(), ...sections }
   // leitura dentro de uma transação: o backup é uma foto consistente do banco
   return transaction(db, () => {
     const clients = (only ? [only] : db.prepare('SELECT * FROM clients ORDER BY sort, name').all()).map((c) => {
-      const out = { slug: c.slug, name: c.name, sort: c.sort }
+      const out = { slug: c.slug, name: c.name, sort: c.sort, info: c.info ?? '{}' }
+      if (c.logo_type) Object.assign(out, { logo: Buffer.from(c.logo).toString('base64'), logoType: c.logo_type })
       if (want.logs) {
         out.sites = db
           .prepare('SELECT * FROM sites WHERE client_id = ? ORDER BY id')
@@ -176,6 +180,8 @@ export function restoreBackup(db, backup, { client: slug, ...sections } = {}) {
     const q = {
       client: db.prepare('SELECT * FROM clients WHERE slug = ?'),
       newClient: db.prepare('INSERT INTO clients (slug, name, sort) VALUES (?, ?, (SELECT COALESCE(MAX(sort), -1) + 1 FROM clients))'),
+      fillInfo: db.prepare("UPDATE clients SET info = ? WHERE id = ? AND (info IS NULL OR info = '{}')"),
+      fillLogo: db.prepare('UPDATE clients SET logo = ?, logo_type = ?, updated_at = ? WHERE id = ? AND logo_type IS NULL'),
       siteBySource: db.prepare('SELECT s.*, c.slug, c.name AS client_name FROM sites s JOIN clients c ON c.id = s.client_id WHERE s.source = ?'),
       siteByName: db.prepare('SELECT * FROM sites WHERE client_id = ? AND source IS NULL AND name = ?'),
       newSite: db.prepare('INSERT INTO sites (client_id, name, source, created_at) VALUES (?, ?, ?, ?)'),
@@ -205,6 +211,9 @@ export function restoreBackup(db, backup, { client: slug, ...sections } = {}) {
         line.created = true
         report.clientsCreated++
       }
+      // cadastro: só completa o que está vazio
+      if (typeof bc.info === 'string' && bc.info !== '{}') q.fillInfo.run(bc.info, c.id)
+      if (bc.logo && bc.logoType) q.fillLogo.run(Buffer.from(bc.logo, 'base64'), bc.logoType, new Date().toISOString(), c.id)
 
       for (const bs of bc.sites ?? []) {
         // mesma regra da importação de logs: um painel pertence a um único cliente
