@@ -6,11 +6,22 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "app": "node scripts/start.mjs",
+    "app:prod": "node scripts/start.mjs --prod",
     "dev": "vite",
+    "server": "node --disable-warning=ExperimentalWarning --watch-path=server --watch-path=src/lib server/index.js",
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:incremental": "node --disable-warning=ExperimentalWarning scripts/test-incremental.mjs",
+    "validate": "node scripts/validate-log.mjs",
+    "db:import": "node --disable-warning=ExperimentalWarning server/cli.js import",
+    "db:check": "node --disable-warning=ExperimentalWarning server/cli.js check",
+    "db:stats": "node --disable-warning=ExperimentalWarning server/cli.js stats",
+    "sample:gen": "node scripts/gerar-exemplo.mjs",
+    "db:demo": "node --disable-warning=ExperimentalWarning server/cli.js demo"
   },
   "dependencies": {
     "lucide-react": "^1.49.0",
