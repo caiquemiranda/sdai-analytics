@@ -39,6 +39,7 @@ Para enviar um log: **Subir novo log**. Só os registros novos entram, então re
 
 1. **Relatórios → cliente.** A tabela mostra cada mês com as 4 categorias e a variação contra o mês anterior.
    - Meses marcados **parcial** (início e fim do log) não cobrem o mês inteiro. **Não compare** esses meses.
+   - **Clique no nome do mês** para o **resumo do mês**: os 4 indicadores contra o mês anterior, eventos por dia e os pontos que mais apareceram. As setas passam para o mês anterior/seguinte.
 2. **Abrir no Analytics** no mês desejado. O painel abre já filtrado para o mês.
 3. Leia de cima para baixo:
    - **Cartões (KPIs):** quantidade por categoria, quantos dispositivos e a variação contra o período anterior de mesmo tamanho.
