@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
-import { openDb, getClient, listEvents, listImports, listSites, integrity } from './db.js'
+import { openDb, getClient, listClients, listEvents, listImports, listSites, integrity } from './db.js'
 import { ingestLog } from './ingest.js'
 import { splitLog, toText } from './logSplit.js'
 import { backupFileName, backupSummary, createBackup, decodeBackup, encodeBackup, restoreBackup } from './backup.js'
@@ -80,7 +80,19 @@ describe.skipIf(!existsSync(SAMPLE))('backup e restauração', () => {
     expect(r.duplicates).toBe(half - 1)
     expect(r.inserted).toBe(blocks.length - half)
     expect(eventsOf(target)).toEqual(eventsOf(source))
-    expect(listImports(target, getClient(target, 'demo').id).map((i) => i.fileName)).toEqual(['exemplo-tsw.txt', 'metade.txt'])
+    expect(listImports(target, getClient(target, 'demo').id).map((i) => i.fileName)).toEqual(['metade.txt', 'exemplo-tsw.txt']) // pela data: a restaurada é mais antiga
+  })
+
+  it('importações antigas trazidas pelo backup não aparecem como as mais recentes', () => {
+    const target = freshDb()
+    ingestLog(target, OTHER_LOG, { client: 'outro', fileName: 'recente.txt' })
+    const old = createBackup(source, { client: 'outro' })
+    old.clients[0].sites[0].imports.rows[0][old.clients[0].sites[0].imports.columns.indexOf('imported_at')] = '2020-01-01T00:00:00.000Z'
+    old.clients[0].sites[0].imports.rows[0][old.clients[0].sites[0].imports.columns.indexOf('file_sha1')] = 'outro-arquivo'
+    restoreBackup(target, roundTrip(old), { client: 'outro' })
+    const id = getClient(target, 'outro').id
+    expect(listImports(target, id).map((i) => i.fileName)).toEqual(['recente.txt', 'outro.txt'])
+    expect(listClients(target).find((c) => c.slug === 'outro').lastImport.fileName).toBe('recente.txt')
   })
 
   it('backup de cliente só tem aquele cliente', () => {

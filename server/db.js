@@ -167,7 +167,7 @@ function clientSummary(db, c) {
     .prepare('SELECT COUNT(*) AS events, MIN(ts) AS firstTs, MAX(ts) AS lastTs FROM events e JOIN sites s ON s.id = e.site_id WHERE s.client_id = ?')
     .get(c.id)
   const last = db
-    .prepare('SELECT i.* FROM imports i JOIN sites s ON s.id = i.site_id WHERE s.client_id = ? ORDER BY i.id DESC LIMIT 1')
+    .prepare('SELECT i.* FROM imports i JOIN sites s ON s.id = i.site_id WHERE s.client_id = ? ORDER BY i.imported_at DESC, i.id DESC LIMIT 1')
     .get(c.id)
   return { slug: c.slug, name: c.name, ...clientProfile(c), sites: listSites(db, c.id), ...s, lastImport: last ? importRow(last) : null }
 }
@@ -188,11 +188,13 @@ export function stats(db) {
 
 // ── Importações ─────────────────────────────────────────────────────────────
 
+/** Histórico de importações, da mais recente para a mais antiga (pela data, não pela ordem de gravação:
+ * uma restauração de backup pode trazer importações antigas depois das novas). */
 export function listImports(db, clientId, limit = 50) {
   return db
     .prepare(
       `SELECT i.*, s.name AS site_name FROM imports i JOIN sites s ON s.id = i.site_id
-       WHERE s.client_id = ? ORDER BY i.id DESC LIMIT ?`,
+       WHERE s.client_id = ? ORDER BY i.imported_at DESC, i.id DESC LIMIT ?`,
     )
     .all(clientId, limit)
     .map(importRow)
