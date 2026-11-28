@@ -81,7 +81,7 @@ campo relata "vai e volta".
    | **Dias com ocorrência** × histórico | Poucos dias com muitas ocorrências = episódios agudos. Muitos dias espalhados = problema crônico. |
    | **Maior rajada em 1 hora** | O pior momento, com data e hora: comece a investigação por ele. |
    | **Intervalo típico** | Mediana entre ocorrências seguidas. Algo em torno de 30 s indica que o painel acusa a cada varredura, ou seja, a falha é contínua naquele intervalo. |
-   | **Histórico completo** (calendário) | Cada quadrado é um dia. Mostra se começou num dia específico, se piora com o tempo ou se tem padrão semanal. |
+   | **Histórico completo** (calendário) | Cada quadrado é um dia. Mostra se começou num dia específico, se piora com o tempo ou se tem padrão semanal. Dias em **cinza** não têm log do painel: ali "sem ocorrência" não quer dizer "sem falha". |
    | **Tempo entre ocorrências seguidas** | A distribuição dos intervalos. Barras altas em "< 1 min" e "1–5 min" indicam intermitência; em "1–7 dias", eventos isolados. |
    | **Falham junto** | Outros dispositivos do **mesmo nó** com ocorrência até 2 min antes ou depois. Percentual alto = provavelmente o mesmo trecho de fiação. |
 
