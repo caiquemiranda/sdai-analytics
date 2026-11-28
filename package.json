@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
+    "validate": "node scripts/validate-log.mjs",
     "sample:gen": "node scripts/gerar-exemplo.mjs"
   },
   "dependencies": {
