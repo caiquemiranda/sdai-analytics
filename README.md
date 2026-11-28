@@ -240,6 +240,7 @@ Opções: `--sem-logs` e `--sem-dispositivos` desmarcam as seções.
     - a maior rajada em 1 h;
     - quem "falha junto".
     Com vários dispositivos, eles aparecem lado a lado numa linha do tempo.
+    O botão **Relatório do dispositivo** gera o relatório individual em A4 (resumo e diagnóstico, calendário, linha do tempo, estados, intervalos, quem falha junto, últimas ocorrências e observações), com os blocos que você escolher.
   - **Filtro por tipo de dispositivo** (DF detector de fumaça, AM acionador manual, DT detector térmico…), a partir do tipo informado pelo TSW, e o quadro **Tipos de dispositivo mais problemáticos** (ocorrências por dispositivo instalado de cada tipo).
   - **Baixar gráfico como imagem:** o botão **Imagem** de cada gráfico e quadro gera um PNG (tema claro, alta resolução) com título e legenda (cliente, período, filtros e data), pronto para colar no relatório.
   - **Excluir dispositivos da análise:** tira do recorte dispositivos ruidosos ou intermitentes e mostra todos os outros (filtro **Excluir**, ou "Excluir da análise" no painel do dispositivo e no ranking).
@@ -324,6 +325,7 @@ parede" (o log não tem fuso), então não há conversão.
 | Investigação de falhas (`?de=&ate=&tipo=&ant=24h&no=&ep=`) | `/analytics/demo/investigacao` |
 | Resumo mensal | `/relatorios/demo` |
 | Relatório personalizado (filtros do Analytics + `?blocos=cab,kpi,tempo,…`) | `/relatorios/demo/gerar?de=2026-03-01&ate=2026-03-31` |
+| Relatório de um dispositivo (`?dev=&de=&ate=&blocos=`) | `/relatorios/demo/dispositivo?dev=4:M1-12-0` |
 | Banco do cliente (`?upload=1` abre o envio de log; `?backup=baixar` ou `?backup=restaurar` abre o backup) | `/banco/demo` |
 | Backup do banco inteiro | `/banco?backup=baixar` |
 | Todos os registros (paginado no servidor) | `/banco/demo/eventos` |

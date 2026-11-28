@@ -92,7 +92,8 @@ campo relata "vai e volta".
 
 3. **Clique no pior dia do calendário.** A linha do tempo passa a mostrar aquele dia em blocos de 15 min.
 4. **Clique na barra** do momento crítico para aproximar (15 min → 1 min), ou **arraste** sobre o gráfico para selecionar um trecho. **Afastar** volta um nível (horas → dia → mês → tudo), e o botão voltar do navegador também desfaz.
-5. **Compare com os vizinhos.** Em *Falham junto*, use o **+** para adicionar dispositivos. A **Comparação de dispositivos** mostra uma faixa por dispositivo: quem começa a falhar primeiro e se as falhas andam juntas.
+5. **Para registrar ou levar a campo:** **Relatório do dispositivo** gera uma folha A4 com o diagnóstico (marque os blocos e use **Imprimir / PDF**). Dá para escrever as constatações da vistoria em **Observações**.
+6. **Compare com os vizinhos.** Em *Falham junto*, use o **+** para adicionar dispositivos. A **Comparação de dispositivos** mostra uma faixa por dispositivo: quem começa a falhar primeiro e se as falhas andam juntas.
 
 ### Exemplo (log de exemplo)
 
