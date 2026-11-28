@@ -4,6 +4,7 @@ import MultiSelect from './ui/MultiSelect.jsx'
 import { CATEGORIES, CATEGORY_ORDER } from '../lib/classify.js'
 import { EMPTY_FILTERS } from '../lib/aggregate.js'
 import { fmtMonth, fmtNode } from '../lib/format.js'
+import { typeCode, typeLabel } from '../lib/deviceType.js'
 
 const DAY = 86400000
 const iso = (ts) => new Date(ts).toISOString().slice(0, 10)
@@ -13,6 +14,8 @@ const monthRange = (ym) => {
   const end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)
   return { from: iso(start), to: iso(end) }
 }
+
+const EXCL_WORDS = { none: 'Nenhum', many: 'excluídos', status: 'fora da análise', idle: 'todos na análise' }
 
 const dateInput =
   'h-9 rounded-lg border border-line bg-surface px-2.5 text-[13px] tnum text-ink outline-none focus:border-accent'
@@ -43,10 +46,23 @@ export default function FilterBar({ filters, bounds, onChange, matched, siteName
         .map((d) => ({ value: d.dev, label: `${d.dev} · ${d.label}`, count: d.relevant })),
     [bounds.devices, filters.devs],
   )
+  // tipos (DF, AM, DT…) com o número de dispositivos de cada um
+  const typeOptions = useMemo(() => {
+    const n = new Map()
+    for (const d of bounds.devices) n.set(typeCode(d.type), (n.get(typeCode(d.type)) || 0) + 1)
+    return [...n].sort((a, b) => b[1] - a[1]).map(([code, count]) => ({ value: code, label: typeLabel(code), count }))
+  }, [bounds.devices])
+  const exclOptions = useMemo(
+    () =>
+      bounds.devices
+        .filter((d) => d.relevant > 0 || filters.excl.includes(d.dev))
+        .map((d) => ({ value: d.dev, label: `${d.dev} · ${d.label}`, count: d.relevant })),
+    [bounds.devices, filters.excl],
+  )
   const siteOptions = useMemo(() => bounds.sites.map((id) => ({ value: id, label: siteNames[id] ?? `Site ${id}` })), [bounds.sites, siteNames])
 
   const dirty = JSON.stringify(filters) !== JSON.stringify(EMPTY_FILTERS)
-  const activeCount = [filters.from || filters.to, filters.devs.length, filters.nodes.length, filters.sites.length, filters.cats.length, filters.states.length, filters.search].filter(Boolean).length
+  const activeCount = [filters.from || filters.to, filters.devs.length, filters.types.length, filters.excl.length, filters.nodes.length, filters.sites.length, filters.cats.length, filters.states.length, filters.search].filter(Boolean).length
 
   return (
     <section aria-label="Filtros" className="no-print rounded-xl border border-line bg-surface px-4 py-3">
@@ -121,7 +137,9 @@ export default function FilterBar({ filters, bounds, onChange, matched, siteName
         {siteOptions.length > 1 && (
           <MultiSelect label="Site" options={siteOptions} value={filters.sites} onChange={(sites) => set({ sites })} width="w-56" />
         )}
+        <MultiSelect label="Tipo" options={typeOptions} value={filters.types} onChange={(types) => set({ types })} width="w-72" />
         <MultiSelect label="Dispositivo" options={deviceOptions} value={filters.devs} onChange={(devs) => set({ devs })} searchable width="w-[26rem]" />
+        <MultiSelect label="Excluir" options={exclOptions} value={filters.excl} onChange={(excl) => set({ excl })} searchable width="w-[26rem]" empty={EXCL_WORDS} />
         <MultiSelect label="Nó" options={nodeOptions} value={filters.nodes} onChange={(nodes) => set({ nodes })} searchable width="w-56" />
         <MultiSelect label="Categoria" options={catOptions} value={filters.cats} onChange={(cats) => set({ cats })} width="w-60" />
         <MultiSelect label="Estado" options={stateOptions} value={filters.states} onChange={(states) => set({ states })} searchable width="w-64" />
@@ -163,6 +181,17 @@ export default function FilterBar({ filters, bounds, onChange, matched, siteName
 
       <p className="mt-2 flex items-center gap-2 text-xs text-muted" aria-live="polite">
         <strong className="tnum text-ink">{matched}</strong> eventos no recorte atual
+        {filters.excl.map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => set({ excl: filters.excl.filter((x) => x !== d) })}
+            title="Voltar este dispositivo para a análise"
+            className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-ink-2 hover:bg-line"
+          >
+            <EyeOff size={11} aria-hidden="true" /> sem <span className="font-mono">{d}</span> <X size={11} aria-label="voltar para a análise" />
+          </button>
+        ))}
         {filters.search && (
           <button type="button" onClick={() => set({ search: '' })} className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-ink-2 hover:bg-line">
             “{filters.search}” <X size={11} aria-label="remover busca" />

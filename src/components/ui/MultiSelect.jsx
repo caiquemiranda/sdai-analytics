@@ -4,8 +4,9 @@ import { Check, ChevronDown } from 'lucide-react'
 /**
  * Seleção múltipla em popover. `value` vazio significa "todos" (sem restrição),
  * então o estado inicial não precisa listar tudo e novos itens entram sozinhos.
+ * Para listas de exclusão, `empty` troca os textos ("Nenhum", "excluídos").
  */
-export default function MultiSelect({ label, options, value, onChange, searchable = false, width = 'w-64' }) {
+export default function MultiSelect({ label, options, value, onChange, searchable = false, width = 'w-64', empty = null }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const rootRef = useRef(null)
@@ -38,7 +39,8 @@ export default function MultiSelect({ label, options, value, onChange, searchabl
   }, [options, q])
 
   const toggle = (v) => onChange(selected.has(v) ? value.filter((x) => x !== v) : [...value, v])
-  const summary = value.length === 0 ? 'Todos' : value.length === 1 ? options.find((o) => o.value === value[0])?.label : `${value.length} selecionados`
+  const words = empty ?? { none: 'Todos', many: 'selecionados', status: 'filtrando', idle: 'sem restrição' }
+  const summary = value.length === 0 ? words.none : value.length === 1 ? options.find((o) => o.value === value[0])?.label : `${value.length} ${words.many}`
 
   return (
     <div className="relative" ref={rootRef}>
@@ -72,9 +74,9 @@ export default function MultiSelect({ label, options, value, onChange, searchabl
           )}
           <div className="mb-1 flex items-center justify-between px-1 text-xs">
             <button type="button" onClick={() => onChange([])} className="font-semibold text-accent hover:underline">
-              Todos
+              {words.none}
             </button>
-            <span className="text-muted">{value.length ? `${value.length} filtrando` : 'sem restrição'}</span>
+            <span className="text-muted">{value.length ? `${value.length} ${words.status}` : words.idle}</span>
           </div>
           <ul role="listbox" aria-multiselectable="true" aria-label={label} className="max-h-64 overflow-y-auto">
             {visible.map((o) => {
