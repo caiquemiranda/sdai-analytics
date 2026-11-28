@@ -5,6 +5,7 @@ import OffendersPanel from './OffendersPanel.jsx'
 import EventTable from './EventTable.jsx'
 import DevicePanel from './DevicePanel.jsx'
 import DeviceCompare from './DeviceCompare.jsx'
+import TypesPanel from './TypesPanel.jsx'
 import { filterEvents, filtersForRange, previousRange, summarize } from '../lib/aggregate.js'
 
 const ChartsSection = lazy(() => import('./ChartsSection.jsx'))
@@ -53,6 +54,9 @@ export default function Dashboard({ events, bounds, filters, onFiltersChange, si
       document.getElementById('log')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
   }
+  // tira o dispositivo da análise (ex.: detector intermitente que afoga os gráficos)
+  const excludeDevice = (dev) => setFilters((f) => ({ ...f, devs: f.devs.filter((d) => d !== dev), excl: f.excl.includes(dev) ? f.excl : [...f.excl, dev] }))
+  const toggleType = (code) => setFilters((f) => ({ ...f, types: f.types.includes(code) ? f.types.filter((t) => t !== code) : [...f.types, code] }))
   const pickDay = (day) => setFilters((f) => ({ ...f, from: day, to: day, tFrom: '', tTo: '' }), { gran: 'auto' })
   const pickRange = (fromTs, toTs) => setFilters((f) => ({ ...f, ...filtersForRange(fromTs, toTs) }), { gran: 'auto' })
 
@@ -81,6 +85,7 @@ export default function Dashboard({ events, bounds, filters, onFiltersChange, si
           dev={single}
           selectedDay={filters.from && filters.from === filters.to ? filters.from : null}
           onClear={() => setFilters((f) => ({ ...f, devs: [] }))}
+          onExclude={() => excludeDevice(single)}
           onPickDay={pickDay}
           onAddDevice={(d) => setFilters((f) => ({ ...f, devs: [...f.devs, d] }))}
         />
@@ -102,7 +107,8 @@ export default function Dashboard({ events, bounds, filters, onFiltersChange, si
         />
       </Suspense>
 
-      <OffendersPanel offenders={summary.offenders} onPickDevice={pickDevice} />
+      <TypesPanel list={list} bounds={bounds} activeTypes={filters.types} onPickType={toggleType} />
+      <OffendersPanel offenders={summary.offenders} onPickDevice={pickDevice} onExcludeDevice={excludeDevice} />
       <div id="log" className="scroll-mt-20">
         <EventTable events={list} fileName={exportName} onPickDevice={pickDevice} />
       </div>
