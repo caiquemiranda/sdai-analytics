@@ -4,13 +4,17 @@ import { extname, join, normalize, resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { clientDetail, getClient, integrity, listClients, listEvents, listEventsPage, listImports, stats } from './db.js'
 import { IngestError, ingestLog } from './ingest.js'
+import { BackupError, backupFileName, backupSummary, createBackup, decodeBackup, encodeBackup, restoreBackup } from './backup.js'
 
 const MAX_UPLOAD = 100 * 1024 * 1024
+const MAX_BACKUP = 1024 * 1024 * 1024
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' }
 
 const REPLY = Symbol('reply')
 /** Resposta com status diferente de 200 (handlers comuns devolvem só o corpo). */
 const reply = (status, body) => ({ [REPLY]: true, status, body })
+/** Resposta com arquivo para baixar (corpo binário). */
+const attachment = (name, data, type) => ({ [REPLY]: true, status: 200, file: { name, data, type } })
 
 class HttpError extends Error {
   constructor(status, message, extra = {}) {
@@ -38,20 +42,45 @@ function send(req, res, status, body) {
   res.end(data)
 }
 
-function readBody(req) {
+function readRaw(req, limit = MAX_UPLOAD) {
   return new Promise((ok, fail) => {
     const chunks = []
     let size = 0
     req.on('data', (c) => {
       size += c.length
-      if (size > MAX_UPLOAD) {
-        fail(new HttpError(413, 'Arquivo maior que 100 MB'))
+      if (size > limit) {
+        fail(new HttpError(413, `Arquivo maior que ${Math.round(limit / 1024 / 1024)} MB`))
         req.destroy()
       } else chunks.push(c)
     })
-    req.on('end', () => ok(Buffer.concat(chunks).toString('utf8')))
+    req.on('end', () => ok(Buffer.concat(chunks)))
     req.on('error', fail)
   })
+}
+
+const readBody = async (req) => (await readRaw(req)).toString('utf8')
+
+function sendFile(res, { name, data, type }) {
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': data.length,
+    'Content-Disposition': `attachment; filename="${name}"`,
+    'Cache-Control': 'no-store',
+  })
+  res.end(data)
+}
+
+/** Seções do backup na query string: ?logs=1&devices=0 (padrão: as duas). */
+const sectionsParam = (q) => ({ logs: q.get('logs') !== '0', devices: q.get('devices') !== '0' })
+
+/** Erros do backup viram respostas HTTP com código para a interface. */
+function backupCall(fn) {
+  try {
+    return fn()
+  } catch (err) {
+    if (err instanceof BackupError) throw new HttpError(err.status, err.message, { code: err.code, ...err.extra })
+    throw err
+  }
 }
 
 const dayToTs = (day, end = false) => {
@@ -74,8 +103,29 @@ const intParam = (v, def, min, max) => {
 export function createApp({ db, dist = resolve('dist'), log = console.log }) {
   const client = (slug) => getClient(db, slug) ?? (() => { throw new HttpError(404, `Cliente "${slug}" não existe`) })()
 
+  const download = (slug, q) =>
+    backupCall(() => {
+      const backup = createBackup(db, { client: slug, ...sectionsParam(q) })
+      const sum = backupSummary(backup)
+      log(`[backup] ${backup.scope.type === 'client' ? backup.scope.name : 'banco inteiro'}: ${sum.clients} cliente(s), ${sum.events} eventos`)
+      return attachment(backupFileName(backup), encodeBackup(backup), 'application/gzip')
+    })
+  const restore = async (slug, req, q) => {
+    const buf = await readRaw(req, MAX_BACKUP)
+    if (!buf.length) throw new HttpError(400, 'Arquivo vazio')
+    return backupCall(() => {
+      const report = restoreBackup(db, decodeBackup(buf), { client: slug, ...sectionsParam(q) })
+      log(`[restauração] ${slug ?? 'banco inteiro'}: ${report.inserted} novos, ${report.duplicates} já existentes, ${report.completed} completados (${report.ms} ms)`)
+      return reply(201, report)
+    })
+  }
+
   const routes = [
     ['GET', '/api/health', () => ({ ok: true, ...stats(db) })],
+    ['GET', '/api/backup', ({ q }) => download(undefined, q)],
+    ['POST', '/api/backup', ({ req, q }) => restore(undefined, req, q)],
+    ['GET', '/api/clients/:slug/backup', ({ p, q }) => download(client(p.slug).slug, q)],
+    ['POST', '/api/clients/:slug/backup', ({ req, p, q }) => restore(client(p.slug).slug, req, q)],
     ['GET', '/api/clients', () => listClients(db)],
     ['GET', '/api/clients/:slug', ({ p }) => clientDetail(db, client(p.slug))],
     ['GET', '/api/clients/:slug/imports', ({ p }) => listImports(db, client(p.slug).id)],
@@ -139,6 +189,7 @@ export function createApp({ db, dist = resolve('dist'), log = console.log }) {
         if (!m) continue
         const p = Object.fromEntries(Object.entries(m.groups ?? {}).map(([k, v]) => [k, safeDecode(v)]))
         const out = await r.handler({ req, p, q: url.searchParams })
+        if (out?.[REPLY] && out.file) return sendFile(res, out.file)
         return out?.[REPLY] ? send(req, res, out.status, out.body) : send(req, res, 200, out)
       }
       if (url.pathname.startsWith('/api/')) throw new HttpError(404, 'Rota não encontrada')
